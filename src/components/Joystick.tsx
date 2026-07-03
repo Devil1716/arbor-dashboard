@@ -131,7 +131,7 @@ export const Joystick: React.FC = () => {
   return (
     <div 
       ref={containerRef}
-      className="relative w-48 h-48 bg-card rounded-full flex items-center justify-center shadow-inner border border-border touch-none"
+      className="relative w-48 h-48 glass-panel-heavy rounded-full flex items-center justify-center touch-none"
       onPointerDown={(e) => {
         setIsDragging(true);
         handlePointerMove(e);
@@ -145,7 +145,7 @@ export const Joystick: React.FC = () => {
       
       {/* Draggable Thumbstick */}
       <button 
-        className="absolute w-[60px] h-[60px] bg-primary rounded-full flex items-center justify-center shadow-lg border-2 border-primary-foreground transition-shadow touch-none select-none"
+        className="absolute w-[60px] h-[60px] bg-white/20 backdrop-blur-md rounded-full flex items-center justify-center shadow-[0_4px_16px_rgba(0,0,0,0.5)] border border-white/40 transition-shadow touch-none select-none"
         style={{
           transform: `translate(${stickPos.x}px, ${stickPos.y}px)`,
           // Disable transition while dragging for instant 1:1 feel, enable when snapping back
@@ -153,14 +153,15 @@ export const Joystick: React.FC = () => {
           transitionDuration: isDragging ? '0s' : '0.2s',
         }}
       >
-        <div className="w-8 h-8 rounded-full border-2 border-primary-foreground/30 opacity-50" />
+        <div className="w-8 h-8 rounded-full border border-white/50 opacity-80" />
       </button>
       
       {/* Emergency Stop Button (overlay corner) */}
       <div className="absolute -bottom-4 -right-4">
         <button 
-          className="w-12 h-12 bg-red-500/20 text-red-500 rounded-full flex items-center justify-center active:bg-red-500 active:text-white border border-red-500/50 transition-colors touch-none"
-          onPointerDown={() => {
+          className="w-12 h-12 bg-red-500/80 backdrop-blur-md text-white rounded-full flex items-center justify-center active:bg-red-600 active:scale-95 shadow-lg border border-red-400/50 transition-all touch-none"
+          onPointerDown={(e) => {
+            e.stopPropagation();
             setStickPos({ x: 0, y: 0 });
             sendJoystickPayload(0, 0);
           }}

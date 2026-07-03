@@ -4,39 +4,57 @@
 
 @layer base {
   :root {
-    /* Dark Matte / Carbon Fiber Background */
-    --background: 220 10% 12%;
+    /* Base Colors */
+    --background: 240 10% 4%; /* Almost black */
     --foreground: 210 40% 98%;
-    /* Raised Metallic Hardware Panels */
-    --card: 220 15% 18%;
+    
+    /* Transparent layers for glassmorphism */
+    --card: 0 0% 100%;
     --card-foreground: 210 40% 98%;
-    --popover: 220 15% 18%;
+    --popover: 0 0% 100%;
     --popover-foreground: 210 40% 98%;
-    /* Azure Blue Primary Accent */
-    --primary: 217.2 91.2% 59.8%;
-    --primary-foreground: 222.2 47.4% 11.2%;
+    
+    /* Neon Azure Accent */
+    --primary: 217.2 100% 65%;
+    --primary-foreground: 0 0% 100%;
+    
     /* Deep slate secondary */
-    --secondary: 217.2 32.6% 17.5%;
+    --secondary: 220 30% 15%;
     --secondary-foreground: 210 40% 98%;
-    --muted: 217.2 32.6% 17.5%;
-    --muted-foreground: 215 20.2% 65.1%;
-    --accent: 217.2 32.6% 17.5%;
+    --muted: 220 30% 15%;
+    --muted-foreground: 215 20.2% 70%;
+    --accent: 217.2 32.6% 25%;
     --accent-foreground: 210 40% 98%;
-    /* Bright red for destructive actions */
-    --destructive: 0 62.8% 30.6%;
+    
+    --destructive: 0 84% 60%;
     --destructive-foreground: 210 40% 98%;
-    --border: 217.2 32.6% 17.5%;
-    --input: 217.2 32.6% 17.5%;
-    --ring: 224.3 76.3% 48%;
-    --radius: 0.75rem;
+    
+    --border: 0 0% 100%; /* Used with low opacity for glass borders */
+    --input: 220 30% 15%;
+    --ring: 217.2 100% 65%;
+    --radius: 1rem;
   }
 }
 
 @layer base {
   * {
-    @apply border-border;
+    @apply border-white/10;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground overflow-hidden;
+  }
+}
+
+@layer utilities {
+  .glass-panel {
+    @apply bg-white/[0.06] backdrop-blur-xl border border-white/10 shadow-[0_8px_32px_0_rgba(0,0,0,0.5)];
+  }
+  
+  .glass-panel-heavy {
+    @apply bg-white/[0.12] backdrop-blur-2xl border border-white/20 shadow-[0_8px_32px_0_rgba(0,0,0,0.6)];
+  }
+
+  .text-glow {
+    text-shadow: 0 0 10px rgba(96, 165, 250, 0.5);
   }
 }

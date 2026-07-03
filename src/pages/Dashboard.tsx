@@ -65,23 +65,23 @@ export const Dashboard: React.FC = () => {
 
   return (
     <div className="flex flex-col gap-4">
-      <Card className="border-primary/20 shadow-panel">
-        <CardHeader className="py-3 px-4 flex flex-row items-center justify-between">
+      <Card className="shadow-none">
+        <CardHeader className="py-3 px-4 flex flex-row items-center justify-between border-b border-white/5">
           <CardTitle className="text-sm flex items-center gap-2">
-            <Wifi className="w-4 h-4" /> Live Telecast
+            <Wifi className="w-4 h-4 text-primary" /> Live Telecast
           </CardTitle>
           {videoUrl && (
             <div className="flex gap-2">
-              <Badge variant="outline" className="text-green-500 border-green-500/50 text-[10px]">LIVE</Badge>
+              <Badge variant="outline" className="text-primary border-primary/50 text-[10px] bg-primary/10">LIVE</Badge>
             </div>
           )}
         </CardHeader>
         <CardContent className="p-0">
-          <div className="bg-black w-full aspect-video flex items-center justify-center relative overflow-hidden shadow-screen rounded-b-md">
+          <div className="bg-black/40 w-full aspect-video flex items-center justify-center relative overflow-hidden rounded-b-2xl">
             {!videoUrl ? (
               <div className="flex flex-col items-center gap-4 p-6 w-full text-center">
                 <h3 className="font-bold text-white mb-1">No Video Stream Configured</h3>
-                <p className="text-xs text-muted-foreground">Please configure the connection URLs in the Settings tab.</p>
+                <p className="text-xs text-white/60">Please configure the connection URLs in the Settings tab.</p>
               </div>
             ) : (
               <LiveVideoPlayer url={videoUrl} />
@@ -100,10 +100,10 @@ export const Dashboard: React.FC = () => {
               <button
                 key={m}
                 onClick={() => setMode(m)}
-                className={`p-2 rounded border text-xs font-semibold transition-colors ${
+                className={`p-2 rounded-xl border text-xs font-semibold transition-all duration-300 ${
                   mode === m 
-                    ? 'bg-primary text-white border-black/50 shadow-bevel-pressed translate-y-[1px]' 
-                    : 'bg-card text-muted-foreground border-black/50 shadow-bevel hover:text-primary'
+                    ? 'bg-primary/20 text-primary border-primary/50 shadow-[inset_0_1px_4px_rgba(255,255,255,0.2)] text-glow' 
+                    : 'bg-white/5 text-muted-foreground border-white/5 hover:bg-white/10 hover:text-white'
                 }`}
               >
                 {m}

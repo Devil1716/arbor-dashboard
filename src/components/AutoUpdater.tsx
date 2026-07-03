@@ -99,10 +99,10 @@ export const AutoUpdater: React.FC = () => {
   if (!updateAvailable || dismissed) return null;
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm transition-all animate-in fade-in duration-300">
-      <Card className="w-full max-w-sm shadow-[0_20px_50px_rgba(0,0,0,0.5)] border-primary/30">
-        <CardHeader className="flex flex-row items-center justify-between pb-2">
-          <CardTitle className="text-lg font-bold flex items-center gap-2 text-primary">
+    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-md transition-all animate-in fade-in duration-300">
+      <Card className="w-full max-w-sm glass-panel-heavy shadow-[0_30px_60px_rgba(0,0,0,0.8)] border-primary/30">
+        <CardHeader className="flex flex-row items-center justify-between pb-2 border-b border-white/5">
+          <CardTitle className="text-lg font-bold flex items-center gap-2 text-primary drop-shadow-[0_0_10px_rgba(96,165,250,0.3)]">
             <Download className="w-5 h-5" />
             Update Available
           </CardTitle>
@@ -131,14 +131,14 @@ export const AutoUpdater: React.FC = () => {
             <button 
               onClick={() => setDismissed(true)}
               disabled={downloading}
-              className="flex-1 py-2 bg-secondary text-foreground text-sm rounded shadow-bevel active:shadow-bevel-pressed font-medium transition-all disabled:opacity-50"
+              className="flex-1 py-2 bg-white/5 hover:bg-white/10 text-white text-sm rounded-xl font-medium transition-all disabled:opacity-50 border border-white/10"
             >
               Later
             </button>
             <button 
               onClick={handleUpdate}
               disabled={downloading}
-              className="flex-1 py-2 bg-primary text-white text-sm rounded shadow-bevel active:shadow-bevel-pressed font-bold transition-all flex items-center justify-center gap-2 disabled:opacity-70"
+              className="flex-1 py-2 bg-primary/80 hover:bg-primary text-white text-sm rounded-xl font-bold transition-all flex items-center justify-center gap-2 disabled:opacity-70 shadow-[0_0_15px_rgba(96,165,250,0.3)]"
             >
               {downloading ? (
                 <>

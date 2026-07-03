@@ -14,16 +14,18 @@ export const BottomNav: React.FC = () => {
   ];
 
   return (
-    <nav className="fixed bottom-0 w-full bg-card border-t-2 border-t-white/10 p-2 z-40 shadow-[0_-10px_20px_rgba(0,0,0,0.5)]">
+    <nav className="glass-panel-heavy rounded-2xl p-2 z-40 mx-auto w-full">
       <ul className="flex justify-around items-center">
         {navItems.map((item) => (
-          <li key={item.to}>
+          <li key={item.to} className="flex-1">
             <NavLink
               to={item.to}
               className={({ isActive }) =>
                 cn(
-                  "flex flex-col items-center p-2 text-xs transition-colors rounded-lg",
-                  isActive ? "text-primary bg-background shadow-bevel-pressed translate-y-[1px]" : "text-muted-foreground shadow-bevel bg-card hover:text-primary transition-all"
+                  "flex flex-col items-center py-2 px-1 text-[10px] sm:text-xs transition-all duration-300 rounded-xl",
+                  isActive 
+                    ? "text-primary bg-white/10 shadow-[inset_0_1px_3px_rgba(255,255,255,0.2)] text-glow" 
+                    : "text-muted-foreground/80 hover:text-primary hover:bg-white/5"
                 )
               }
             >
