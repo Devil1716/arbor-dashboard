@@ -1,3 +1,3 @@
 // Application Constants
 
-export const APP_VERSION = 'v1.0.18';
+export const APP_VERSION = 'v1.0.19';
