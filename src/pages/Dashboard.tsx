@@ -61,7 +61,7 @@ const LiveVideoPlayer: React.FC<{ url: string }> = ({ url }) => {
 
 export const Dashboard: React.FC = () => {
   const { mode, setMode, videoUrl } = useRobotStore();
-  const modes: RobotMode[] = ['Manual', 'Autonomous', 'GPS Follow', 'Human Tracking'];
+  const modes: RobotMode[] = ['Manual', 'Autonomous', 'GPS Follow', 'BLE Follow', 'Human Tracking'];
 
   return (
     <div className="flex flex-col gap-4">

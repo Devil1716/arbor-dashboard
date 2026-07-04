@@ -13,11 +13,21 @@ export const Joystick: React.FC = () => {
   const CONTAINER_RADIUS = 96; // 192px (w-48) diameter / 2
   const MAX_TRAVEL = CONTAINER_RADIUS - STICK_RADIUS;
 
-  const sendJoystickPayload = useCallback((normalizedX: number, normalizedY: number) => {
+  const sendJoystickPayload = useCallback((nx: number, ny: number) => {
+    // Differential Drive Kinematics
+    let left = (ny + nx) * 255;
+    let right = (ny - nx) * 255;
+    
+    // Normalize to maintain ratio if exceeding 255
+    const maxSpeed = Math.max(Math.abs(left), Math.abs(right));
+    if (maxSpeed > 255) {
+      left = (left / maxSpeed) * 255;
+      right = (right / maxSpeed) * 255;
+    }
+    
     wsService.send({ 
-      type: 'joystick', 
-      x: Number(normalizedX.toFixed(2)), 
-      y: Number(normalizedY.toFixed(2)) 
+      left: Math.round(left), 
+      right: Math.round(right) 
     });
   }, []);
 
