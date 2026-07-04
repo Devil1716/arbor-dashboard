@@ -3,7 +3,11 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
 import { Badge } from '@/components/ui/badge';
 
+import { useRobotStore } from '@/store/useRobotStore';
+
 export const Status: React.FC = () => {
+  const { cpuUsage, ramUsage, temperature, uptime } = useRobotStore();
+  
   return (
     <div className="flex flex-col gap-4">
       <Card>
@@ -14,23 +18,23 @@ export const Status: React.FC = () => {
           <div className="space-y-1">
             <div className="flex justify-between text-xs">
               <span>CPU Usage</span>
-              <span>45%</span>
+              <span>{Math.round(cpuUsage)}%</span>
             </div>
-            <Progress value={45} className="h-2" />
+            <Progress value={cpuUsage} className="h-2" />
           </div>
           <div className="space-y-1">
             <div className="flex justify-between text-xs">
               <span>RAM Usage</span>
-              <span>2.1 GB / 8 GB</span>
+              <span>{Math.round(ramUsage)}%</span>
             </div>
-            <Progress value={26} className="h-2" />
+            <Progress value={ramUsage} className="h-2" />
           </div>
           <div className="space-y-1">
             <div className="flex justify-between text-xs">
               <span>Temperature</span>
-              <span>55°C</span>
+              <span>{Math.round(temperature)}°C</span>
             </div>
-            <Progress value={55} className="h-2 [&>div]:bg-orange-500" />
+            <Progress value={temperature} max={100} className="h-2 [&>div]:bg-orange-500" />
           </div>
         </CardContent>
       </Card>
@@ -50,7 +54,7 @@ export const Status: React.FC = () => {
           </div>
           <div className="flex justify-between items-center">
             <span>Uptime</span>
-            <span className="font-mono text-muted-foreground">04:12:35</span>
+            <span className="font-mono text-muted-foreground">{uptime}</span>
           </div>
         </CardContent>
       </Card>

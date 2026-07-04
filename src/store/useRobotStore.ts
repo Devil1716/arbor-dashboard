@@ -12,10 +12,16 @@ interface RobotState {
   wsUrl: string | null;
   videoUrl: string | null;
   
-  // Telemetry
+  // Telemetry (Sensors)
   ultrasonics: { front: number, rear: number, left: number, right: number };
   imu: { roll: number, pitch: number, yaw: number };
   motors: { left: number, right: number };
+
+  // Telemetry (System Health)
+  cpuUsage: number;
+  ramUsage: number;
+  temperature: number;
+  uptime: string;
   
   // GPS
   robotLocation: { lat: number, lng: number } | null;
@@ -52,6 +58,11 @@ export const useRobotStore = create<RobotState>((set, get) => ({
   ultrasonics: { front: 0, rear: 0, left: 0, right: 0 },
   imu: { roll: 0, pitch: 0, yaw: 0 },
   motors: { left: 0, right: 0 },
+  
+  cpuUsage: 0,
+  ramUsage: 0,
+  temperature: 0,
+  uptime: "00:00:00",
   
   robotLocation: null,
   phoneLocation: null,
