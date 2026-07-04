@@ -78,6 +78,15 @@ export const useRobotStore = create<RobotState>((set, get) => ({
           console.error("Failed to parse winning URL", e);
         }
       };
+      wsService.addHandler((data) => {
+        if (data.type === 'telemetry') {
+          // If the Pi sends { type: 'telemetry', data: { battery: 80, ... } }
+          set((state) => ({ ...state, ...data.data }));
+        } else if (data.battery !== undefined || data.ultrasonics !== undefined) {
+          // If the Pi just sends the raw state object { battery: 80, ... }
+          set((state) => ({ ...state, ...data }));
+        }
+      });
       
       wsService.discoverAndConnect(ws);
     });
