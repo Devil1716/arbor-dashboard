@@ -24,7 +24,7 @@ export const BottomNav: React.FC = () => {
                 cn(
                   "flex flex-col items-center py-2 px-1 text-[10px] sm:text-xs transition-all duration-300 rounded-xl",
                   isActive 
-                    ? "text-primary bg-white/10 shadow-[inset_0_1px_3px_rgba(255,255,255,0.2)] text-glow" 
+                    ? "text-primary bg-white/10 shadow-[inset_0_1px_3px_rgba(255,255,255,0.2)]" 
                     : "text-muted-foreground/80 hover:text-primary hover:bg-white/5"
                 )
               }

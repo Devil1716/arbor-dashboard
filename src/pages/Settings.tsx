@@ -24,29 +24,36 @@ export const Settings: React.FC = () => {
           <CardTitle className="text-sm">Connection Settings</CardTitle>
         </CardHeader>
         <CardContent className="px-4 pb-4 pt-4 space-y-4">
+          <div className="bg-white/5 border border-white/10 rounded-xl p-3 text-xs text-white/80">
+            <p className="mb-2"><strong className="text-white">Seamless Auto-Discovery is active.</strong></p>
+            <p>The app will automatically scan for <code>arbor.local</code>, <code>raspberrypi.local</code>, and AP hotspots on startup.</p>
+          </div>
+          
           <div className="space-y-1">
-            <label className="text-xs text-white/70 font-medium">WebSocket URL</label>
+            <label className="text-xs text-white/70 font-medium">Custom WebSocket Override</label>
             <input 
               type="text" 
               value={tempWs} 
               onChange={e => setTempWs(e.target.value)}
+              placeholder="e.g. ws://192.168.1.50:9090"
               className="w-full bg-black/20 border border-white/10 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all text-white placeholder:text-white/30" 
             />
           </div>
           <div className="space-y-1">
-            <label className="text-xs text-white/70 font-medium">Video Stream URL</label>
+            <label className="text-xs text-white/70 font-medium">Custom Video Override</label>
             <input 
               type="text" 
               value={tempVid} 
               onChange={e => setTempVid(e.target.value)}
+              placeholder="e.g. http://192.168.1.50:8080/video"
               className="w-full bg-black/20 border border-white/10 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all text-white placeholder:text-white/30" 
             />
           </div>
           <button 
             onClick={handleSave}
-            className="w-full py-2 bg-primary/80 hover:bg-primary text-white text-sm rounded-xl font-bold transition-all shadow-[0_0_15px_rgba(96,165,250,0.3)]"
+            className="w-full py-2 bg-primary hover:bg-primary/90 text-white text-sm rounded-xl font-bold transition-all"
           >
-            Save Connections
+            Trigger Auto-Discovery & Save
           </button>
         </CardContent>
       </Card>

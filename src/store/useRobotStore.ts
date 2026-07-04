@@ -35,9 +35,10 @@ interface RobotState {
   setUrls: (ws: string | null, video: string | null) => void;
   updateTelemetry: (data: Partial<RobotState>) => void;
   setPhoneLocation: (lat: number, lng: number) => void;
+  init: () => void;
 }
 
-export const useRobotStore = create<RobotState>((set) => ({
+export const useRobotStore = create<RobotState>((set, get) => ({
   connected: false,
   battery: 0,
   wifiStrength: 'Disconnected',
@@ -65,13 +66,26 @@ export const useRobotStore = create<RobotState>((set) => ({
   setEmergencyStop: (status) => set({ emergencyStop: status }),
   setUrls: (ws, video) => {
     set({ wsUrl: ws, videoUrl: video });
-    if (ws) {
-      import('@/lib/ws').then(({ wsService }) => {
-        wsService.connect(ws);
-        wsService.onStatusChange = (status) => set({ connected: status });
-      });
-    }
+    import('@/lib/ws').then(({ wsService }) => {
+      wsService.onStatusChange = (status) => set({ connected: status });
+      wsService.onDiscoveryComplete = (activeWsUrl) => {
+        // Derive video URL from active WS URL (e.g. ws://arbor.local:9090 -> http://arbor.local:8080/video)
+        try {
+          const urlObj = new URL(activeWsUrl);
+          const newVideoUrl = `http://${urlObj.hostname}:8080/video`;
+          set({ wsUrl: activeWsUrl, videoUrl: newVideoUrl });
+        } catch (e) {
+          console.error("Failed to parse winning URL", e);
+        }
+      };
+      
+      wsService.discoverAndConnect(ws);
+    });
   },
   updateTelemetry: (data) => set((state) => ({ ...state, ...data })),
-  setPhoneLocation: (lat, lng) => set({ phoneLocation: { lat, lng } }),
+  setPhoneLocation: (lat: number, lng: number) => set({ phoneLocation: { lat, lng } }),
+  init: () => {
+    // Automatically trigger discovery using any previously saved wsUrl, or just the defaults
+    get().setUrls(get().wsUrl, get().videoUrl);
+  },
 }))

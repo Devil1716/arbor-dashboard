@@ -138,7 +138,7 @@ export const AutoUpdater: React.FC = () => {
             <button 
               onClick={handleUpdate}
               disabled={downloading}
-              className="flex-1 py-2 bg-primary/80 hover:bg-primary text-white text-sm rounded-xl font-bold transition-all flex items-center justify-center gap-2 disabled:opacity-70 shadow-[0_0_15px_rgba(96,165,250,0.3)]"
+              className="flex-1 py-2 bg-primary hover:bg-primary/90 text-white text-sm rounded-xl font-bold transition-all flex items-center justify-center gap-2 disabled:opacity-70"
             >
               {downloading ? (
                 <>
