@@ -60,7 +60,7 @@ const LiveVideoPlayer: React.FC<{ url: string }> = ({ url }) => {
 };
 
 export const Dashboard: React.FC = () => {
-  const { mode, setMode, videoUrl } = useRobotStore();
+  const { mode, setMode, videoUrl, cpuUsage, ramUsage, temperature, uptime, ultrasonics } = useRobotStore();
   const modes: RobotMode[] = ['Manual', 'Autonomous', 'GPS Follow', 'BLE Follow', 'Human Tracking'];
 
   return (
@@ -130,6 +130,39 @@ export const Dashboard: React.FC = () => {
           </CardContent>
         </Card>
       )}
+
+      {/* Proximity Warning */}
+      {Math.min(ultrasonics.front, ultrasonics.rear, ultrasonics.left, ultrasonics.right) < 25 && (
+        <div className="bg-red-500/20 border border-red-500/50 text-red-100 rounded-xl p-3 flex items-center justify-between shadow-[inset_0_0_12px_rgba(239,68,68,0.2)] animate-pulse">
+          <div className="flex items-center gap-2">
+            <div className="w-2 h-2 bg-red-500 rounded-full" />
+            <span className="text-xs font-bold uppercase tracking-wider">Proximity Alert</span>
+          </div>
+          <span className="text-xs font-mono">{Math.min(ultrasonics.front, ultrasonics.rear, ultrasonics.left, ultrasonics.right)} cm</span>
+        </div>
+      )}
+
+      {/* Mini System Telemetry */}
+      <Card>
+        <CardContent className="p-4 grid grid-cols-4 gap-2 divide-x divide-white/10 text-center">
+          <div className="flex flex-col">
+            <span className="text-[10px] text-muted-foreground uppercase tracking-widest">CPU</span>
+            <span className="text-xs font-bold">{Math.round(cpuUsage)}%</span>
+          </div>
+          <div className="flex flex-col">
+            <span className="text-[10px] text-muted-foreground uppercase tracking-widest">RAM</span>
+            <span className="text-xs font-bold">{Math.round(ramUsage)}%</span>
+          </div>
+          <div className="flex flex-col">
+            <span className="text-[10px] text-muted-foreground uppercase tracking-widest">Temp</span>
+            <span className="text-xs font-bold">{Math.round(temperature)}°C</span>
+          </div>
+          <div className="flex flex-col">
+            <span className="text-[10px] text-muted-foreground uppercase tracking-widest">Uptime</span>
+            <span className="text-xs font-mono">{uptime}</span>
+          </div>
+        </CardContent>
+      </Card>
     </div>
   );
 };

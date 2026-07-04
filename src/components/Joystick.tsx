@@ -174,6 +174,7 @@ export const Joystick: React.FC = () => {
             e.stopPropagation();
             setStickPos({ x: 0, y: 0 });
             sendJoystickPayload(0, 0);
+            wsService.send({ command: 'emergency_stop' });
           }}
         >
           <Circle className="w-6 h-6 fill-current" />

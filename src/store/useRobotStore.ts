@@ -146,12 +146,30 @@ export const useRobotStore = create<RobotState>((set, get) => ({
         }
       };
       wsService.addHandler((data) => {
-        if (data.type === 'telemetry') {
-          // If the Pi sends { type: 'telemetry', data: { battery: 80, ... } }
-          set((state) => ({ ...state, ...data.data }));
-        } else if (data.battery !== undefined || data.ultrasonics !== undefined) {
-          // If the Pi just sends the raw state object { battery: 80, ... }
-          set((state) => ({ ...state, ...data }));
+        // Handle raw payload from the prompt's structure
+        if (data.battery !== undefined || data.system !== undefined || data.type === 'telemetry') {
+          const payload = data.type === 'telemetry' ? data.data : data;
+          
+          let formattedUptime = payload.uptime || "00:00:00";
+          if (payload.system?.uptime_seconds !== undefined) {
+            const totalSeconds = payload.system.uptime_seconds;
+            const hours = Math.floor(totalSeconds / 3600);
+            const minutes = Math.floor((totalSeconds % 3600) / 60);
+            const seconds = Math.floor(totalSeconds % 60);
+            formattedUptime = `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+          }
+
+          set((state) => ({ 
+            ...state, 
+            ...payload,
+            // Map the nested system object if it exists
+            ...(payload.system ? {
+              cpuUsage: payload.system.cpu_percent ?? state.cpuUsage,
+              ramUsage: payload.system.ram_percent ?? state.ramUsage,
+              temperature: payload.system.temperature_c ?? state.temperature,
+              uptime: formattedUptime,
+            } : {})
+          }));
         }
       });
       
