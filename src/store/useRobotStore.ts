@@ -92,10 +92,9 @@ export const useRobotStore = create<RobotState>((set, get) => ({
     if (mode === 'BLE Follow') commandMode = 'BLE_FOLLOW';
     if (mode === 'Human Tracking') commandMode = 'HUMAN_TRACKING';
     
-    // If BLE Follow is selected, also send the mocked MAC address target
     if (mode === 'BLE Follow') {
       import('@/lib/ws').then(({ wsService }) => {
-        wsService.send({ command: 'set_ble_target', mac: 'AA:BB:CC:11:22:33' });
+        wsService.send({ command: 'set_ble_target', mac: 'A8:BA:69:FA:5B:6E' });
       });
     }
 
