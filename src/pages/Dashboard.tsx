@@ -3,6 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { useRobotStore, type RobotMode } from '@/store/useRobotStore';
 import { Joystick } from '@/components/Joystick';
+import { DPad } from '@/components/DPad';
 import { Slider } from '@/components/ui/slider';
 import { Wifi, Loader2 } from 'lucide-react';
 
@@ -62,6 +63,7 @@ const LiveVideoPlayer: React.FC<{ url: string }> = ({ url }) => {
 export const Dashboard: React.FC = () => {
   const { mode, setMode, videoUrl, cpuUsage, ramUsage, temperature, uptime, ultrasonics } = useRobotStore();
   const modes: RobotMode[] = ['Manual', 'Autonomous', 'GPS Follow', 'BLE Follow', 'Human Tracking'];
+  const [controlType, setControlType] = React.useState<'Analog' | 'Digital'>('Analog');
 
   return (
     <div className="flex flex-col gap-4">
@@ -115,12 +117,27 @@ export const Dashboard: React.FC = () => {
 
       {mode === 'Manual' && (
         <Card>
-          <CardHeader className="py-3 px-4">
+          <CardHeader className="py-3 px-4 flex flex-row items-center justify-between">
             <CardTitle className="text-sm">Manual Control</CardTitle>
+            <div className="flex bg-white/5 rounded-lg p-1">
+              <button 
+                onClick={() => setControlType('Analog')}
+                className={`px-3 py-1 text-xs rounded-md transition-colors ${controlType === 'Analog' ? 'bg-white/10 font-bold text-white' : 'text-muted-foreground'}`}
+              >
+                Analog
+              </button>
+              <button 
+                onClick={() => setControlType('Digital')}
+                className={`px-3 py-1 text-xs rounded-md transition-colors ${controlType === 'Digital' ? 'bg-white/10 font-bold text-white' : 'text-muted-foreground'}`}
+              >
+                D-Pad
+              </button>
+            </div>
           </CardHeader>
           <CardContent className="px-4 pb-4 flex flex-col items-center gap-6">
-            <Joystick />
-            <div className="w-full max-w-xs space-y-2">
+            {controlType === 'Analog' ? <Joystick /> : <DPad />}
+            
+            <div className="w-full max-w-xs space-y-2 mt-4">
               <div className="flex justify-between text-xs text-muted-foreground">
                 <span>Speed</span>
                 <span>50%</span>
