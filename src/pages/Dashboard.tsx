@@ -26,11 +26,12 @@ const LiveVideoPlayer: React.FC<{ url: string }> = ({ url }) => {
 
   const handleVideoClick = (e: React.MouseEvent<HTMLImageElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
-    const x = (e.clientX - rect.left) / rect.width;
-    const y = (e.clientY - rect.top) / rect.height;
+    // Normalize and scale to 320x240 resolution for the robot's vision system
+    const x = Math.round(((e.clientX - rect.left) / rect.width) * 320);
+    const y = Math.round(((e.clientY - rect.top) / rect.height) * 240);
     
-    // Optional: show some visual feedback here
-    console.log(`Tracking target at x:${x.toFixed(2)} y:${y.toFixed(2)}`);
+    console.log(`Tracking target at x:${x} y:${y} (320x240 scale)`);
+    // Wait, let's keep type 'track' but include the coordinates
     wsService.send({ type: 'track', x, y });
   };
 
@@ -56,6 +57,22 @@ const LiveVideoPlayer: React.FC<{ url: string }> = ({ url }) => {
         }}
       />
       <div className="absolute inset-0 border-2 border-primary/20 pointer-events-none rounded-b-md" />
+      
+      {/* HUD Targeting Controls */}
+      <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-2 z-20 w-full px-4 justify-center">
+        <button 
+          onClick={(e) => { e.stopPropagation(); wsService.send({ command: "LOCK_FACE" }); }}
+          className="bg-black/60 hover:bg-black/80 backdrop-blur-md text-white border border-white/20 px-3 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-wider shadow-lg flex-1 max-w-[120px] transition-colors"
+        >
+          Auto Face Lock
+        </button>
+        <button 
+          onClick={(e) => { e.stopPropagation(); wsService.send({ command: "UNLOCK_TARGET" }); }}
+          className="bg-red-500/60 hover:bg-red-500/80 backdrop-blur-md text-white border border-red-400/50 px-3 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-wider shadow-lg flex-1 max-w-[120px] transition-colors"
+        >
+          Unlock
+        </button>
+      </div>
     </>
   );
 };
