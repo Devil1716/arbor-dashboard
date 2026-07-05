@@ -88,6 +88,7 @@ export const useRobotStore = create<RobotState>((set, get) => ({
 
     // Convert friendly UI string to robot command mode
     let commandMode = 'MANUAL';
+    if (mode === 'Autonomous') commandMode = 'AUTONOMOUS';
     if (mode === 'GPS Follow') commandMode = 'GPS_FOLLOW';
     if (mode === 'BLE Follow') commandMode = 'BLE_FOLLOW';
     if (mode === 'Human Tracking') commandMode = 'HUMAN_TRACKING';
