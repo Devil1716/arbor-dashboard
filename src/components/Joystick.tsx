@@ -31,8 +31,8 @@ export const Joystick: React.FC = () => {
     });
   }, []);
 
-  const handlePointerMove = useCallback((e: PointerEvent | React.PointerEvent) => {
-    if (!isDragging || !containerRef.current) return;
+  const handlePointerMove = useCallback((e: PointerEvent | React.PointerEvent, forceDragCheck = false) => {
+    if ((!isDragging && !forceDragCheck) || !containerRef.current) return;
     
     const rect = containerRef.current.getBoundingClientRect();
     const centerX = rect.left + rect.width / 2;
@@ -144,7 +144,7 @@ export const Joystick: React.FC = () => {
       className="relative w-48 h-48 glass-panel-heavy rounded-full flex items-center justify-center touch-none"
       onPointerDown={(e) => {
         setIsDragging(true);
-        handlePointerMove(e);
+        handlePointerMove(e, true); // force evaluation even though state hasn't flushed
       }}
     >
       {/* Background crosshairs */}
@@ -171,6 +171,13 @@ export const Joystick: React.FC = () => {
         <button 
           className="w-12 h-12 bg-red-500/80 backdrop-blur-md text-white rounded-full flex items-center justify-center active:bg-red-600 active:scale-95 shadow-lg border border-red-400/50 transition-all touch-none"
           onPointerDown={(e) => {
+            e.stopPropagation();
+            setStickPos({ x: 0, y: 0 });
+            sendJoystickPayload(0, 0);
+            wsService.send({ command: 'emergency_stop' });
+          }}
+          onTouchStart={(e) => {
+            e.preventDefault();
             e.stopPropagation();
             setStickPos({ x: 0, y: 0 });
             sendJoystickPayload(0, 0);

@@ -51,6 +51,8 @@ export const DPad: React.FC = () => {
           onPointerDown={() => send(200, 200)}
           onPointerUp={stop}
           onPointerLeave={stop}
+          onTouchStart={(e) => { e.preventDefault(); send(200, 200); }}
+          onTouchEnd={(e) => { e.preventDefault(); stop(); }}
         >
           <ChevronUp className="w-8 h-8" />
         </button>
@@ -61,6 +63,8 @@ export const DPad: React.FC = () => {
           onPointerDown={() => send(50, 200)}
           onPointerUp={stop}
           onPointerLeave={stop}
+          onTouchStart={(e) => { e.preventDefault(); send(50, 200); }}
+          onTouchEnd={(e) => { e.preventDefault(); stop(); }}
         >
           <ChevronLeft className="w-8 h-8" />
         </button>
@@ -72,6 +76,8 @@ export const DPad: React.FC = () => {
           onPointerDown={() => send(200, 50)}
           onPointerUp={stop}
           onPointerLeave={stop}
+          onTouchStart={(e) => { e.preventDefault(); send(200, 50); }}
+          onTouchEnd={(e) => { e.preventDefault(); stop(); }}
         >
           <ChevronRight className="w-8 h-8" />
         </button>
@@ -82,6 +88,8 @@ export const DPad: React.FC = () => {
           onPointerDown={() => send(-200, -200)}
           onPointerUp={stop}
           onPointerLeave={stop}
+          onTouchStart={(e) => { e.preventDefault(); send(-200, -200); }}
+          onTouchEnd={(e) => { e.preventDefault(); stop(); }}
         >
           <ChevronDown className="w-8 h-8" />
         </button>
@@ -93,6 +101,12 @@ export const DPad: React.FC = () => {
         <button 
           className="w-14 h-14 bg-red-500/80 hover:bg-red-500 backdrop-blur-md text-white rounded-full flex items-center justify-center active:scale-95 shadow-lg border border-red-400/50 transition-all touch-none"
           onPointerDown={(e) => {
+            e.stopPropagation();
+            stop();
+            estop();
+          }}
+          onTouchStart={(e) => {
+            e.preventDefault();
             e.stopPropagation();
             stop();
             estop();
