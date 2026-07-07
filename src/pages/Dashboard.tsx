@@ -1,19 +1,14 @@
 import React from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
 import { useRobotStore, type RobotMode } from '@/store/useRobotStore';
 import { Joystick } from '@/components/Joystick';
 import { DPad } from '@/components/DPad';
-import { Slider } from '@/components/ui/slider';
-import { Wifi, Loader2 } from 'lucide-react';
-
+import { Loader2, Activity } from 'lucide-react';
 import { wsService } from '@/lib/ws';
 
 const LiveVideoPlayer: React.FC<{ url: string }> = ({ url }) => {
   const [errorCount, setErrorCount] = React.useState(0);
   const [loading, setLoading] = React.useState(true);
   
-  // Append a timestamp to force the browser to bypass cache if it reconnects
   const streamUrl = React.useMemo(() => {
     try {
       const u = new URL(url);
@@ -26,49 +21,42 @@ const LiveVideoPlayer: React.FC<{ url: string }> = ({ url }) => {
 
   const handleVideoClick = (e: React.MouseEvent<HTMLImageElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
-    // Normalize and scale to 320x240 resolution for the robot's vision system
     const x = Math.round(((e.clientX - rect.left) / rect.width) * 320);
     const y = Math.round(((e.clientY - rect.top) / rect.height) * 240);
-    
-    console.log(`Tracking target at x:${x} y:${y} (320x240 scale)`);
-    // Wait, let's keep type 'track' but include the coordinates
     wsService.send({ type: 'track', x, y });
   };
 
   return (
     <>
       {loading && (
-        <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/80 z-10 gap-2">
+        <div className="absolute inset-0 flex flex-col items-center justify-center bg-[#0d0f12] z-10 gap-2">
           <Loader2 className="w-8 h-8 animate-spin text-primary" />
-          <span className="text-xs text-muted-foreground font-medium">Connecting...</span>
+          <span className="text-xs text-muted-foreground font-bold uppercase tracking-widest">Connecting Stream</span>
         </div>
       )}
       <img 
         src={streamUrl} 
         alt="Live Telecast" 
         onClick={handleVideoClick}
-        className="w-full h-full object-cover transition-opacity duration-300 cursor-crosshair"
+        className="w-full h-full object-cover cursor-crosshair"
         style={{ opacity: loading ? 0 : 1 }}
         onLoad={() => setLoading(false)}
         onError={() => {
           setLoading(true);
-          // Wait 2 seconds before trying to reconnect
           setTimeout(() => setErrorCount(c => c + 1), 2000);
         }}
       />
-      <div className="absolute inset-0 border-2 border-primary/20 pointer-events-none rounded-b-md" />
-      
-      {/* HUD Targeting Controls */}
-      <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-2 z-20 w-full px-4 justify-center">
+      {/* Targeting Controls overlay */}
+      <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-3 z-20 w-full px-4 justify-center">
         <button 
           onClick={(e) => { e.stopPropagation(); wsService.send({ command: "LOCK_FACE" }); }}
-          className="bg-black/60 hover:bg-black/80 backdrop-blur-md text-white border border-white/20 px-3 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-wider shadow-lg flex-1 max-w-[120px] transition-colors"
+          className="bg-black text-white border border-white/20 px-4 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest shadow-[0_4px_12px_rgba(0,0,0,0.8)] active:bg-white/10 transition-colors"
         >
           Auto Face Lock
         </button>
         <button 
           onClick={(e) => { e.stopPropagation(); wsService.send({ command: "UNLOCK_TARGET" }); }}
-          className="bg-red-500/60 hover:bg-red-500/80 backdrop-blur-md text-white border border-red-400/50 px-3 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-wider shadow-lg flex-1 max-w-[120px] transition-colors"
+          className="bg-red-500 text-white border border-red-600 px-4 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest shadow-[0_4px_12px_rgba(239,68,68,0.4)] active:bg-red-600 transition-colors"
         >
           Unlock
         </button>
@@ -84,119 +72,105 @@ export const Dashboard: React.FC = () => {
 
   return (
     <div className="flex flex-col gap-4">
-      <Card className="shadow-none">
-        <CardHeader className="py-3 px-4 flex flex-row items-center justify-between border-b border-white/5">
-          <CardTitle className="text-sm flex items-center gap-2">
-            <Wifi className="w-4 h-4 text-primary" /> Live Telecast
-          </CardTitle>
-          {videoUrl && (
-            <div className="flex gap-2">
-              <Badge variant="outline" className="text-primary border-primary/50 text-[10px] bg-primary/10">LIVE</Badge>
+      {/* Video Stream Card */}
+      <div className="bg-[#12141a] rounded-2xl overflow-hidden border border-white/5 shadow-lg mx-2">
+        <div className="py-3 px-4 flex flex-row items-center justify-between border-b border-white/5 bg-[#0d0f12]">
+          <h2 className="text-xs font-black uppercase tracking-widest flex items-center gap-2 text-white">
+            <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse shadow-[0_0_8px_rgba(239,68,68,0.8)]" />
+            Live Feed
+          </h2>
+          <div className="text-[10px] font-bold text-primary bg-primary/10 px-2 py-0.5 rounded uppercase border border-primary/20">
+            {mode}
+          </div>
+        </div>
+        <div className="bg-black w-full aspect-video flex items-center justify-center relative">
+          {!videoUrl ? (
+            <div className="flex flex-col items-center gap-2 p-6 text-center">
+              <span className="text-white font-bold tracking-widest text-sm uppercase">No Stream</span>
+              <span className="text-[10px] text-muted-foreground uppercase">Configure in Settings</span>
             </div>
+          ) : (
+            <LiveVideoPlayer url={videoUrl} />
           )}
-        </CardHeader>
-        <CardContent className="p-0">
-          <div className="bg-black/40 w-full aspect-video flex items-center justify-center relative overflow-hidden rounded-b-2xl">
-            {!videoUrl ? (
-              <div className="flex flex-col items-center gap-4 p-6 w-full text-center">
-                <h3 className="font-bold text-white mb-1">No Video Stream Configured</h3>
-                <p className="text-xs text-white/60">Please configure the connection URLs in the Settings tab.</p>
-              </div>
-            ) : (
-              <LiveVideoPlayer url={videoUrl} />
-            )}
-          </div>
-        </CardContent>
-      </Card>
+        </div>
+      </div>
 
-      <Card>
-        <CardHeader className="py-3 px-4">
-          <CardTitle className="text-sm">Operation Mode</CardTitle>
-        </CardHeader>
-        <CardContent className="px-4 pb-4">
-          <div className="grid grid-cols-2 gap-2">
-            {modes.map(m => (
-              <button
-                key={m}
-                onClick={() => setMode(m)}
-                className={`p-2 rounded-xl border text-xs font-semibold transition-all duration-300 ${
-                  mode === m 
-                    ? 'bg-primary/10 text-primary border-primary/30 shadow-[inset_0_1px_4px_rgba(255,255,255,0.1)]' 
-                    : 'bg-white/5 text-muted-foreground border-white/5 hover:bg-white/10 hover:text-white'
-                }`}
-              >
-                {m}
-              </button>
-            ))}
-          </div>
-        </CardContent>
-      </Card>
+      {/* Operation Mode selector */}
+      <div className="px-2">
+        <h3 className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-2 px-2">Operation Mode</h3>
+        <div className="flex overflow-x-auto pb-2 gap-2 snap-x hide-scrollbar px-2">
+          {modes.map(m => (
+            <button
+              key={m}
+              onClick={() => setMode(m)}
+              className={`snap-center shrink-0 px-4 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all ${
+                mode === m 
+                  ? 'bg-primary text-black shadow-[0_4px_16px_rgba(14,165,233,0.3)]' 
+                  : 'bg-[#12141a] text-muted-foreground border border-white/5 hover:text-white'
+              }`}
+            >
+              {m}
+            </button>
+          ))}
+        </div>
+      </div>
 
+      {/* Manual Controls */}
       {mode === 'Manual' && (
-        <Card>
-          <CardHeader className="py-3 px-4 flex flex-row items-center justify-between">
-            <CardTitle className="text-sm">Manual Control</CardTitle>
-            <div className="flex bg-white/5 rounded-lg p-1">
+        <div className="bg-[#12141a] rounded-2xl border border-white/5 mx-2 p-4 flex flex-col items-center">
+          <div className="w-full flex justify-between items-center mb-6">
+            <h3 className="text-[10px] font-black uppercase tracking-widest text-white flex items-center gap-2">
+              <Activity className="w-3 h-3 text-primary" /> Controls
+            </h3>
+            <div className="flex bg-[#0d0f12] rounded p-1 border border-white/5">
               <button 
                 onClick={() => setControlType('Analog')}
-                className={`px-3 py-1 text-xs rounded-md transition-colors ${controlType === 'Analog' ? 'bg-white/10 font-bold text-white' : 'text-muted-foreground'}`}
+                className={`px-3 py-1 text-[10px] font-bold uppercase rounded transition-colors ${controlType === 'Analog' ? 'bg-white/10 text-white' : 'text-muted-foreground'}`}
               >
                 Analog
               </button>
               <button 
                 onClick={() => setControlType('Digital')}
-                className={`px-3 py-1 text-xs rounded-md transition-colors ${controlType === 'Digital' ? 'bg-white/10 font-bold text-white' : 'text-muted-foreground'}`}
+                className={`px-3 py-1 text-[10px] font-bold uppercase rounded transition-colors ${controlType === 'Digital' ? 'bg-white/10 text-white' : 'text-muted-foreground'}`}
               >
                 D-Pad
               </button>
             </div>
-          </CardHeader>
-          <CardContent className="px-4 pb-4 flex flex-col items-center gap-6">
-            {controlType === 'Analog' ? <Joystick /> : <DPad />}
-            
-            <div className="w-full max-w-xs space-y-2 mt-4">
-              <div className="flex justify-between text-xs text-muted-foreground">
-                <span>Speed</span>
-                <span>50%</span>
-              </div>
-              <Slider defaultValue={[50]} max={100} step={1} className="w-full" />
-            </div>
-          </CardContent>
-        </Card>
+          </div>
+          {controlType === 'Analog' ? <Joystick /> : <DPad />}
+        </div>
       )}
 
       {/* Proximity Warning */}
       {Math.min(ultrasonics.front, ultrasonics.rear, ultrasonics.left, ultrasonics.right) < 25 && (
-        <div className="bg-red-500/20 border border-red-500/50 text-red-100 rounded-xl p-3 flex items-center justify-between shadow-[inset_0_0_12px_rgba(239,68,68,0.2)] animate-pulse">
+        <div className="mx-2 bg-red-500/10 border-l-2 border-red-500 rounded p-3 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <div className="w-2 h-2 bg-red-500 rounded-full" />
-            <span className="text-xs font-bold uppercase tracking-wider">Proximity Alert</span>
+            <div className="w-1.5 h-1.5 bg-red-500 rounded-full animate-pulse" />
+            <span className="text-[10px] font-black uppercase text-red-500 tracking-widest">Collision Warning</span>
           </div>
-          <span className="text-xs font-mono">{Math.min(ultrasonics.front, ultrasonics.rear, ultrasonics.left, ultrasonics.right)} cm</span>
+          <span className="text-xs font-mono font-bold text-red-400">{Math.min(ultrasonics.front, ultrasonics.rear, ultrasonics.left, ultrasonics.right)} cm</span>
         </div>
       )}
 
-      {/* Mini System Telemetry */}
-      <Card>
-        <CardContent className="p-4 grid grid-cols-4 gap-2 divide-x divide-white/10 text-center">
-          <div className="flex flex-col">
-            <span className="text-[10px] text-muted-foreground uppercase tracking-widest">CPU</span>
-            <span className="text-xs font-bold">{Math.round(cpuUsage)}%</span>
-          </div>
-          <div className="flex flex-col">
-            <span className="text-[10px] text-muted-foreground uppercase tracking-widest">RAM</span>
-            <span className="text-xs font-bold">{Math.round(ramUsage)}%</span>
-          </div>
-          <div className="flex flex-col">
-            <span className="text-[10px] text-muted-foreground uppercase tracking-widest">Temp</span>
-            <span className="text-xs font-bold">{Math.round(temperature)}°C</span>
-          </div>
-          <div className="flex flex-col">
-            <span className="text-[10px] text-muted-foreground uppercase tracking-widest">Uptime</span>
-            <span className="text-xs font-mono">{uptime}</span>
-          </div>
-        </CardContent>
-      </Card>
+      {/* Telemetry Grid */}
+      <div className="mx-2 mb-6 grid grid-cols-4 gap-2">
+        <div className="bg-[#12141a] p-3 rounded-xl border border-white/5 flex flex-col items-center justify-center">
+          <span className="text-[8px] font-black text-muted-foreground uppercase tracking-widest mb-1">CPU</span>
+          <span className="text-sm font-black text-primary font-mono">{Math.round(cpuUsage)}%</span>
+        </div>
+        <div className="bg-[#12141a] p-3 rounded-xl border border-white/5 flex flex-col items-center justify-center">
+          <span className="text-[8px] font-black text-muted-foreground uppercase tracking-widest mb-1">RAM</span>
+          <span className="text-sm font-black text-primary font-mono">{Math.round(ramUsage)}%</span>
+        </div>
+        <div className="bg-[#12141a] p-3 rounded-xl border border-white/5 flex flex-col items-center justify-center">
+          <span className="text-[8px] font-black text-muted-foreground uppercase tracking-widest mb-1">Temp</span>
+          <span className={`text-sm font-black font-mono ${temperature > 70 ? 'text-red-500' : 'text-primary'}`}>{Math.round(temperature)}°</span>
+        </div>
+        <div className="bg-[#12141a] p-3 rounded-xl border border-white/5 flex flex-col items-center justify-center">
+          <span className="text-[8px] font-black text-muted-foreground uppercase tracking-widest mb-1">Uptime</span>
+          <span className="text-[10px] font-black text-white font-mono mt-1">{uptime}</span>
+        </div>
+      </div>
     </div>
   );
 };

@@ -4,53 +4,61 @@
 
 @layer base {
   :root {
-    /* Base Colors */
-    --background: 240 10% 4%; /* Almost black */
-    --foreground: 210 40% 98%;
+    /* True Black Background */
+    --background: 240 10% 2%; 
+    --foreground: 0 0% 100%;
     
-    /* Transparent layers for glassmorphism */
-    --card: 0 0% 100%;
-    --card-foreground: 210 40% 98%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 210 40% 98%;
+    /* Solid Cards */
+    --card: 220 15% 8%;
+    --card-foreground: 0 0% 100%;
+    --popover: 220 15% 8%;
+    --popover-foreground: 0 0% 100%;
     
-    /* Neon Azure Accent */
-    --primary: 217.2 100% 65%;
-    --primary-foreground: 0 0% 100%;
+    /* Vibrant Cyan Accent */
+    --primary: 190 100% 50%;
+    --primary-foreground: 240 10% 2%;
     
-    /* Deep slate secondary */
-    --secondary: 220 30% 15%;
-    --secondary-foreground: 210 40% 98%;
-    --muted: 220 30% 15%;
-    --muted-foreground: 215 20.2% 70%;
-    --accent: 217.2 32.6% 25%;
-    --accent-foreground: 210 40% 98%;
+    /* Dark secondary */
+    --secondary: 220 15% 10%;
+    --secondary-foreground: 0 0% 100%;
+    --muted: 220 15% 10%;
+    --muted-foreground: 220 10% 50%;
+    --accent: 190 100% 50%;
+    --accent-foreground: 240 10% 2%;
     
     --destructive: 0 84% 60%;
-    --destructive-foreground: 210 40% 98%;
+    --destructive-foreground: 0 0% 100%;
     
-    --border: 0 0% 100%; /* Used with low opacity for glass borders */
-    --input: 220 30% 15%;
-    --ring: 217.2 100% 65%;
-    --radius: 1rem;
+    --border: 0 0% 100%; 
+    --input: 220 15% 10%;
+    --ring: 190 100% 50%;
+    --radius: 0.75rem;
   }
 }
 
 @layer base {
   * {
-    @apply border-white/10;
+    @apply border-white/5;
   }
   body {
-    @apply bg-background text-foreground overflow-hidden;
+    @apply bg-[#050505] text-white overflow-hidden selection:bg-primary/30;
   }
 }
 
 @layer utilities {
   .glass-panel {
-    @apply bg-white/[0.02] backdrop-blur-2xl border border-white/10 shadow-sm;
+    @apply bg-[#12141a]/95 backdrop-blur-3xl border border-white/5 shadow-md;
   }
   
   .glass-panel-heavy {
-    @apply bg-white/[0.05] backdrop-blur-3xl border border-white/10 shadow-md;
+    @apply bg-[#12141a] border border-white/5 shadow-lg;
+  }
+  
+  .hide-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .hide-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
   }
 }

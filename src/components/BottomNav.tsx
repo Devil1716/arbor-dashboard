@@ -1,35 +1,32 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
-import { Home, Map as MapIcon, Activity, Radio, Settings, Server } from 'lucide-react';
+import { Home, Settings } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 export const BottomNav: React.FC = () => {
   const navItems = [
     { to: "/", icon: Home, label: "Home" },
-    { to: "/gps", icon: MapIcon, label: "GPS" },
-    { to: "/sensors", icon: Activity, label: "Sensors" },
-    { to: "/ros2", icon: Radio, label: "ROS2" },
-    { to: "/status", icon: Server, label: "Status" },
     { to: "/settings", icon: Settings, label: "Settings" }
   ];
 
   return (
-    <nav className="glass-panel-heavy rounded-2xl p-2 z-40 mx-auto w-full">
-      <ul className="flex justify-around items-center">
+    <nav className="bg-[#1a1c23] shadow-[0_-4px_24px_rgba(0,0,0,0.8)] rounded-full p-2 mx-6 mb-4 mt-auto border border-white/5 relative overflow-hidden">
+      <div className="absolute inset-0 bg-gradient-to-r from-primary/10 via-transparent to-primary/10 opacity-30 pointer-events-none" />
+      <ul className="flex justify-around items-center relative z-10 gap-2">
         {navItems.map((item) => (
           <li key={item.to} className="flex-1">
             <NavLink
               to={item.to}
               className={({ isActive }) =>
                 cn(
-                  "flex flex-col items-center py-2 px-1 text-[10px] sm:text-xs transition-all duration-300 rounded-xl",
+                  "flex items-center justify-center gap-2 py-3 px-4 text-xs font-bold uppercase tracking-widest transition-all duration-300 rounded-full",
                   isActive 
-                    ? "text-primary bg-white/10 shadow-[inset_0_1px_3px_rgba(255,255,255,0.2)]" 
-                    : "text-muted-foreground/80 hover:text-primary hover:bg-white/5"
+                    ? "text-black bg-primary shadow-[0_0_16px_rgba(14,165,233,0.4)]" 
+                    : "text-muted-foreground hover:text-white hover:bg-white/5"
                 )
               }
             >
-              <item.icon className="w-5 h-5 mb-1" />
+              <item.icon className={cn("w-5 h-5", item.to === '/' ? '' : 'animate-pulse-slow')} />
               <span>{item.label}</span>
             </NavLink>
           </li>
