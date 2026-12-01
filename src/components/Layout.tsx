@@ -2,33 +2,67 @@ import React from 'react';
 import { Outlet } from 'react-router-dom';
 import { TopBar } from './TopBar';
 import { BottomNav } from './BottomNav';
-import { EmergencyStop } from './EmergencyStop';
+import { useRobotStore } from '@/store/useRobotStore';
+import { cn } from '@/lib/utils';
 
 export const Layout: React.FC = () => {
+  const { demoMode, emergencyStop, connectionStatus, startDemoMode, connected } = useRobotStore();
+  const showReconnect = !demoMode && (connectionStatus === 'reconnecting' || (connectionStatus === 'discovering' && !connected));
+  const showOfflineCta = !demoMode && connectionStatus === 'offline' && !emergencyStop;
+
   return (
-    <div className="relative flex flex-col h-screen overflow-hidden bg-background text-foreground selection:bg-primary/30">
-      {/* Elegant Minimalist Background */}
-      <div className="absolute inset-0 pointer-events-none overflow-hidden bg-gradient-to-br from-zinc-900 via-black to-zinc-900">
-        <div className="absolute top-[-20%] left-[-10%] w-[60vw] h-[60vw] bg-white/[0.02] rounded-full blur-[100px]" />
-        <div className="absolute bottom-[-10%] right-[-10%] w-[50vw] h-[50vw] bg-white/[0.015] rounded-full blur-[120px]" />
-        
-        {/* Extremely subtle noise for texture */}
-        <div className="absolute inset-0 opacity-[0.01]" style={{ backgroundImage: 'url("data:image/svg+xml,%3Csvg viewBox=%220 0 200 200%22 xmlns=%22http://www.w3.org/2000/svg%22%3E%3Cfilter id=%22noiseFilter%22%3E%3CfeTurbulence type=%22fractalNoise%22 baseFrequency=%220.8%22 numOctaves=%223%22 stitchTiles=%22stitch%22/%3E%3C/filter%3E%3Crect width=%22100%25%22 height=%22100%25%22 filter=%22url(%23noiseFilter)%22/%3E%3C/svg%3E")' }} />
+    <div className="relative flex flex-col h-screen overflow-hidden bg-background text-foreground">
+      <div className="absolute inset-0 pointer-events-none overflow-hidden bg-[#07090d]">
+        <div className="absolute inset-0 opacity-[0.35]" style={{
+          backgroundImage: 'linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px)',
+          backgroundSize: '48px 48px',
+        }} />
+        <div className="absolute top-[-20%] left-[-10%] w-[55vw] h-[55vw] bg-primary/[0.04] rounded-full blur-[120px]" />
+        <div className="absolute bottom-[-20%] right-[-10%] w-[45vw] h-[45vw] bg-red-500/[0.03] rounded-full blur-[120px]" />
       </div>
-      
+
       <TopBar />
-      <main className="flex-1 overflow-y-auto p-4 pb-32 z-10 relative">
+
+      {demoMode && (
+        <div className="relative z-20 mx-3 sm:mx-4 mt-2 rounded-xl border border-warning/40 bg-warning/10 px-3 py-2 text-center text-xs font-semibold uppercase tracking-wider text-warning">
+          Demo mode — simulated robot, not connected to the Pi
+        </div>
+      )}
+
+      {emergencyStop && (
+        <div className="relative z-20 mx-3 sm:mx-4 mt-2 rounded-xl border border-danger/50 bg-danger/15 px-3 py-2 text-center text-xs font-semibold uppercase tracking-wider text-red-300">
+          Emergency stop engaged — motors halted. Press Reset to resume.
+        </div>
+      )}
+
+      {showReconnect && !emergencyStop && (
+        <div className="relative z-20 mx-3 sm:mx-4 mt-2 rounded-xl border border-primary/30 bg-primary/10 px-3 py-2 text-center text-xs font-semibold uppercase tracking-wider text-primary">
+          {connectionStatus === 'discovering' ? 'Searching for the robot…' : 'Reconnecting to the robot…'}
+        </div>
+      )}
+
+      {showOfflineCta && (
+        <div className="relative z-20 mx-3 sm:mx-4 mt-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2 flex items-center justify-center gap-3 flex-wrap">
+          <span className="text-xs font-medium text-muted-foreground">Robot not found.</span>
+          <button
+            type="button"
+            onClick={startDemoMode}
+            className="min-h-11 px-3 rounded-lg bg-amber-400 text-zinc-950 text-xs font-bold uppercase tracking-wider pressable"
+          >
+            Start demo
+          </button>
+        </div>
+      )}
+      
+      <main className="flex-1 overflow-y-auto px-3 sm:px-4 pt-3 pb-36 xl:pb-32 z-10 relative hide-scrollbar">
         <Outlet />
       </main>
       
-      {/* Floating Bottom Nav Container */}
-      <div className="fixed bottom-4 left-4 right-4 z-50 pointer-events-none flex justify-center">
-        <div className="pointer-events-auto w-full max-w-sm">
+      <div className={cn("fixed bottom-3 left-3 right-3 z-50 flex justify-center")}>
+        <div className="w-full max-w-lg">
           <BottomNav />
         </div>
       </div>
-      
-      <EmergencyStop />
     </div>
   );
 };
