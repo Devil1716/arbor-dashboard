@@ -3,8 +3,13 @@ import { Geolocation } from '@capacitor/geolocation';
 
 export type RobotMode = 'Manual' | 'Autonomous' | 'GPS Follow' | 'BLE Follow' | 'Human Tracking'
 
+export type ConnectionStatus = 'idle' | 'discovering' | 'connected' | 'reconnecting' | 'offline'
+
 interface RobotState {
   connected: boolean;
+  connectionStatus: ConnectionStatus;
+  demoMode: boolean;
+  lastTelemetryAt: number | null;
   battery: number;
   wifiStrength: 'Strong' | 'Medium' | 'Weak' | 'Disconnected';
   mode: RobotMode;
@@ -43,11 +48,22 @@ interface RobotState {
   setUrls: (ws: string | null, video: string | null) => void;
   updateTelemetry: (data: Partial<RobotState>) => void;
   setPhoneLocation: (lat: number, lng: number) => void;
+  startDemoMode: () => void;
+  stopDemoMode: (resumeDiscovery?: boolean) => void;
   init: () => void;
+}
+
+let telemetryBound = false;
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null
 }
 
 export const useRobotStore = create<RobotState>((set, get) => ({
   connected: false,
+  connectionStatus: 'idle',
+  demoMode: false,
+  lastTelemetryAt: null,
   battery: 0,
   wifiStrength: 'Disconnected',
   mode: 'Manual',
@@ -75,7 +91,10 @@ export const useRobotStore = create<RobotState>((set, get) => ({
     activeWinner: 'None',
   },
 
-  setConnected: (status) => set({ connected: status }),
+  setConnected: (status) => set({
+    connected: status,
+    connectionStatus: status ? 'connected' : (get().wsUrl ? 'reconnecting' : 'offline'),
+  }),
   setMode: async (mode) => {
     const currentState = get();
     set({ mode });
@@ -100,7 +119,7 @@ export const useRobotStore = create<RobotState>((set, get) => ({
     }
 
     // If GPS Follow is selected, start tracking
-    if (mode === 'GPS Follow') {
+    if (mode === 'GPS Follow' && !get().demoMode) {
       try {
         const permissions = await Geolocation.checkPermissions();
         if (permissions.location !== 'granted') {
@@ -130,54 +149,115 @@ export const useRobotStore = create<RobotState>((set, get) => ({
       wsService.send({ command: 'set_mode', mode: commandMode });
     });
   },
-  setEmergencyStop: (status) => set({ emergencyStop: status }),
-  setUrls: (ws, video) => {
-    set({ wsUrl: ws, videoUrl: video });
+  setEmergencyStop: (status) => {
+    set({ emergencyStop: status });
     import('@/lib/ws').then(({ wsService }) => {
-      wsService.onStatusChange = (status) => set({ connected: status });
+      if (status) {
+        wsService.send({ left: 0, right: 0 });
+        wsService.send({ command: 'emergency_stop' });
+      } else if (get().demoMode || get().connected) {
+        // Resume by re-asserting the current mode. No new command name is introduced.
+        const mode = get().mode;
+        let commandMode = 'MANUAL';
+        if (mode === 'Autonomous') commandMode = 'AUTONOMOUS';
+        if (mode === 'GPS Follow') commandMode = 'GPS_FOLLOW';
+        if (mode === 'BLE Follow') commandMode = 'BLE_FOLLOW';
+        if (mode === 'Human Tracking') commandMode = 'HUMAN_TRACKING';
+        wsService.send({ command: 'set_mode', mode: commandMode });
+      }
+    });
+  },
+  setUrls: (ws, video) => {
+    if (get().demoMode) {
+      import('@/lib/demo').then(({ stopDemo }) => stopDemo(false));
+    }
+    set({
+      wsUrl: ws,
+      videoUrl: video,
+      demoMode: false,
+      connectionStatus: 'discovering',
+      connected: false,
+    });
+    import('@/lib/ws').then(({ wsService }) => {
+      wsService.onStatusChange = (status) => {
+        if (get().demoMode) return;
+        set({
+          connected: status,
+          connectionStatus: status ? 'connected' : (get().wsUrl ? 'reconnecting' : 'offline'),
+        });
+      };
+      wsService.onDiscoveryFailed = () => {
+        if (get().demoMode) return;
+        set({ connected: false, connectionStatus: 'offline' });
+      };
       wsService.onDiscoveryComplete = (activeWsUrl) => {
         // Derive video URL from active WS URL (e.g. ws://arbor.local:9090 -> http://arbor.local:8080/video)
         try {
           const urlObj = new URL(activeWsUrl);
           const newVideoUrl = `http://${urlObj.hostname}:8080/video`;
-          set({ wsUrl: activeWsUrl, videoUrl: newVideoUrl });
+          set({
+            wsUrl: activeWsUrl,
+            videoUrl: video && !video.startsWith('demo://') ? video : newVideoUrl,
+            connectionStatus: 'discovering',
+          });
         } catch (e) {
           console.error("Failed to parse winning URL", e);
         }
       };
-      wsService.addHandler((data) => {
-        // Handle raw payload from the prompt's structure
-        if (data.battery !== undefined || data.system !== undefined || data.type === 'telemetry') {
-          const payload = data.type === 'telemetry' ? data.data : data;
-          
-          let formattedUptime = payload.uptime || "00:00:00";
-          if (payload.system?.uptime_seconds !== undefined) {
-            const totalSeconds = payload.system.uptime_seconds;
-            const hours = Math.floor(totalSeconds / 3600);
-            const minutes = Math.floor((totalSeconds % 3600) / 60);
-            const seconds = Math.floor(totalSeconds % 60);
-            formattedUptime = `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
-          }
+      if (!telemetryBound) {
+        telemetryBound = true;
+        wsService.addHandler((data: unknown) => {
+          if (!isRecord(data)) return;
+          if (data.battery !== undefined || data.system !== undefined || data.type === 'telemetry') {
+            const payloadRaw = data.type === 'telemetry' ? data.data : data;
+            if (!isRecord(payloadRaw)) return;
+            const payload = payloadRaw;
+            
+            let formattedUptime = typeof payload.uptime === 'string' ? payload.uptime : "00:00:00";
+            const system = isRecord(payload.system) ? payload.system : null;
+            if (system && typeof system.uptime_seconds === 'number') {
+              const totalSeconds = system.uptime_seconds;
+              const hours = Math.floor(totalSeconds / 3600);
+              const minutes = Math.floor((totalSeconds % 3600) / 60);
+              const seconds = Math.floor(totalSeconds % 60);
+              formattedUptime = `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+            }
 
-          set((state) => ({ 
-            ...state, 
-            ...payload,
-            // Map the nested system object if it exists
-            ...(payload.system ? {
-              cpuUsage: payload.system.cpu_percent ?? state.cpuUsage,
-              ramUsage: payload.system.ram_percent ?? state.ramUsage,
-              temperature: payload.system.temperature_c ?? state.temperature,
-              uptime: formattedUptime,
-            } : {})
-          }));
-        }
-      });
+            set((state) => ({ 
+              ...state, 
+              ...payload,
+              lastTelemetryAt: Date.now(),
+              connected: true,
+              connectionStatus: state.demoMode ? 'connected' : 'connected',
+              // Map the nested system object if it exists
+              ...(system ? {
+                cpuUsage: typeof system.cpu_percent === 'number' ? system.cpu_percent : state.cpuUsage,
+                ramUsage: typeof system.ram_percent === 'number' ? system.ram_percent : state.ramUsage,
+                temperature: typeof system.temperature_c === 'number' ? system.temperature_c : state.temperature,
+                uptime: formattedUptime,
+              } : {})
+            }));
+          }
+        });
+      }
       
       wsService.discoverAndConnect(ws);
     });
   },
   updateTelemetry: (data) => set((state) => ({ ...state, ...data })),
   setPhoneLocation: (lat: number, lng: number) => set({ phoneLocation: { lat, lng } }),
+  startDemoMode: () => {
+    import('@/lib/demo').then(({ startDemo }) => startDemo());
+  },
+  stopDemoMode: (resumeDiscovery = true) => {
+    import('@/lib/demo').then(({ stopDemo }) => {
+      stopDemo(true);
+      if (resumeDiscovery) {
+        const currentWs = get().wsUrl;
+        get().setUrls(currentWs && !currentWs.startsWith('demo://') ? currentWs : null, null);
+      }
+    });
+  },
   init: () => {
     // Automatically trigger discovery using any previously saved wsUrl, or just the defaults
     get().setUrls(get().wsUrl, get().videoUrl);

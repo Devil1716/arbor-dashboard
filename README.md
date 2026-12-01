@@ -7,6 +7,7 @@ This is the production-ready React application for controlling and monitoring th
 - **WebSocket Telemetry**: Real-time stats for battery, IMU, ultrasonics, and ROS2 arbitration.
 - **Control Modes**: Manual Joystick, Autonomous, GPS Follow, and Human Tracking.
 - **PWA Ready**: Can be installed on mobile devices for native-like experience.
+- **Demo mode**: When the Raspberry Pi is offline, use **Start demo** in the app to drive a clearly labelled simulated feed and telemetry. For a local stand-in of the real protocol, run `npm run mock` (WebSocket on port 9090, MJPEG on port 8080) and point Settings at `ws://127.0.0.1:9090` and `http://127.0.0.1:8080/video`.
 
 ---
 

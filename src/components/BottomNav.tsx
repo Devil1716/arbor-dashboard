@@ -2,6 +2,7 @@ import React from 'react';
 import { NavLink } from 'react-router-dom';
 import { Home, Settings } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { EmergencyStop } from './EmergencyStop';
 
 export const BottomNav: React.FC = () => {
   const navItems = [
@@ -10,28 +11,27 @@ export const BottomNav: React.FC = () => {
   ];
 
   return (
-    <nav className="bg-[#1a1c23] shadow-[0_-4px_24px_rgba(0,0,0,0.8)] rounded-full p-2 mx-6 mb-4 mt-auto border border-white/5 relative overflow-hidden">
-      <div className="absolute inset-0 bg-gradient-to-r from-primary/10 via-transparent to-primary/10 opacity-30 pointer-events-none" />
-      <ul className="flex justify-around items-center relative z-10 gap-2">
-        {navItems.map((item) => (
-          <li key={item.to} className="flex-1">
-            <NavLink
-              to={item.to}
-              className={({ isActive }) =>
-                cn(
-                  "flex items-center justify-center gap-2 py-3 px-4 text-xs font-bold uppercase tracking-widest transition-all duration-300 rounded-full",
-                  isActive 
-                    ? "text-black bg-primary shadow-[0_0_16px_rgba(14,165,233,0.4)]" 
-                    : "text-muted-foreground hover:text-white hover:bg-white/5"
-                )
-              }
-            >
-              <item.icon className={cn("w-5 h-5", item.to === '/' ? '' : 'animate-pulse-slow')} />
-              <span>{item.label}</span>
-            </NavLink>
-          </li>
-        ))}
-      </ul>
+    <nav className="glass-panel rounded-2xl p-1.5 shadow-[0_-8px_32px_rgba(0,0,0,0.55)] flex items-center gap-1.5">
+      {navItems.map((item, index) => (
+        <React.Fragment key={item.to}>
+          <NavLink
+            to={item.to}
+            className={({ isActive }) =>
+              cn(
+                "flex-1 min-h-11 px-3 rounded-xl text-xs font-bold uppercase tracking-widest transition-all duration-200",
+                "flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
+                isActive
+                  ? "text-primary-foreground bg-primary shadow-[0_0_16px_rgba(0,212,230,0.35)]"
+                  : "text-muted-foreground hover:text-foreground hover:bg-white/5",
+              )
+            }
+          >
+            <item.icon className="w-5 h-5" />
+            <span>{item.label}</span>
+          </NavLink>
+          {index === 0 && <EmergencyStop />}
+        </React.Fragment>
+      ))}
     </nav>
   );
 };

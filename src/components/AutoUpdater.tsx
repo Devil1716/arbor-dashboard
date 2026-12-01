@@ -131,14 +131,14 @@ export const AutoUpdater: React.FC = () => {
             <button 
               onClick={() => setDismissed(true)}
               disabled={downloading}
-              className="flex-1 py-2 bg-white/5 hover:bg-white/10 text-white text-sm rounded-xl font-medium transition-all disabled:opacity-50 border border-white/10"
+              className="flex-1 min-h-11 py-2 bg-white/5 hover:bg-white/10 text-foreground text-sm rounded-xl font-medium transition-all disabled:opacity-50 border border-white/10"
             >
               Later
             </button>
             <button 
               onClick={handleUpdate}
               disabled={downloading}
-              className="flex-1 py-2 bg-primary hover:bg-primary/90 text-white text-sm rounded-xl font-bold transition-all flex items-center justify-center gap-2 disabled:opacity-70"
+              className="flex-1 min-h-11 py-2 bg-primary hover:bg-primary/90 text-primary-foreground text-sm rounded-xl font-bold transition-all flex items-center justify-center gap-2 disabled:opacity-70"
             >
               {downloading ? (
                 <>
