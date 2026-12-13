@@ -27,7 +27,7 @@ function CameraStream({ url }: { url: string | null }) {
   const offline = !url || phase === 'offline';
 
   return (
-    <section data-testid="camera-feed" className="relative overflow-hidden rounded-[20px] bg-[#0E0E10]">
+    <section data-testid="camera-feed" className="relative overflow-hidden rounded-[20px] border border-white/[0.06] bg-[#0A0A0C]">
       <div className="relative aspect-video w-full lg:aspect-auto lg:h-60">
         {url ? (
           <img
@@ -48,20 +48,25 @@ function CameraStream({ url }: { url: string | null }) {
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-3">
             <div className="flex items-center gap-2 text-sm text-[#8E8E93]">
               <span className="pulse-dot h-1.5 w-1.5 rounded-full bg-white" />
-              Camera offline
+              Camera unavailable
             </div>
             <Press
               type="button"
               onClick={() => bumpStream()}
-              className="rounded-full bg-white px-4 py-1.5 text-sm font-semibold text-black"
+              className="rounded-full bg-[#0A84FF] px-4 py-1.5 text-sm font-semibold text-white"
             >
               Retry
             </Press>
           </div>
         ) : null}
         <div className="pointer-events-none absolute left-3 top-3 flex items-center gap-1.5 rounded-full bg-black/70 px-2.5 py-1 text-[11px] font-medium tracking-[0.08em] text-white">
-          <span className={`h-1.5 w-1.5 rounded-full ${live && !offline ? 'bg-[#22C55E]' : 'bg-[#8E8E93]'}`} />
+          <span className={`h-1.5 w-1.5 rounded-full ${live && !offline ? 'bg-[#30D158]' : 'bg-[#8E8E93]'}`} />
           CAM 01 · {live ? 'LIVE' : 'STANDBY'}
+        </div>
+        <div className="pointer-events-none absolute left-1/2 top-1/2 h-8 w-8 -translate-x-1/2 -translate-y-1/2 opacity-[0.15]">
+          <span className="absolute left-1/2 top-0 h-full w-px -translate-x-1/2 bg-white" />
+          <span className="absolute left-0 top-1/2 h-px w-full -translate-y-1/2 bg-white" />
+          <span className="absolute left-1/2 top-1/2 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full border border-white" />
         </div>
         <div className="num pointer-events-none absolute bottom-3 left-3 rounded-full bg-black/70 px-2.5 py-1 text-[11px] tracking-wide text-white">
           {speed}% · {mode.toUpperCase()}

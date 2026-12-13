@@ -24,6 +24,12 @@ function BatteryReadout() {
   );
 }
 
+function ClockReadout() {
+  const uptime = useRobotStore((state) => state.uptime);
+  const hasTelemetry = useRobotStore((state) => state.lastTelemetryAt != null);
+  return <>T+ {hasTelemetry ? uptime : '00:00:00'}</>;
+}
+
 function StatusButton({ onOpen }: { onOpen: () => void }) {
   const phase = useRobotStore((state) => state.phase);
   const latencyMs = useRobotStore((state) => state.latencyMs);
@@ -42,8 +48,8 @@ function StatusButton({ onOpen }: { onOpen: () => void }) {
       onClick={onOpen}
       className="flex min-w-0 items-center gap-2 text-left"
     >
-      <span className={cn('h-1.5 w-1.5 shrink-0 rounded-full', live ? 'bg-[#22C55E]' : busy ? 'bg-[#FB923C]' : 'bg-[#8E8E93]')} />
-      <span className="truncate text-[15px] font-medium text-white">{label}</span>
+      <span className={cn('h-1.5 w-1.5 shrink-0 rounded-full', live ? 'bg-[#30D158]' : busy ? 'bg-[#FF9F0A]' : 'bg-[#8E8E93]')} />
+      <span className="truncate text-[15px] font-medium text-white">{live ? 'Nominal' : label}</span>
       {live ? <span className="num shrink-0 text-[13px] text-[#8E8E93]">{formatLatency(latencyMs)}</span> : null}
     </button>
   );
@@ -53,18 +59,23 @@ export function TopBar() {
   const [open, setOpen] = useState(false);
 
   return (
-    <header className="sticky top-0 z-30 bg-black px-4 pt-[env(safe-area-inset-top)]">
-      <div className="mx-auto flex h-14 w-full max-w-6xl items-center justify-between gap-3">
+    <header className="sticky top-0 z-30 border-b border-white/[0.08] bg-black px-4 pt-[env(safe-area-inset-top)]">
+      <div className="mx-auto grid h-14 w-full max-w-6xl grid-cols-[1fr_auto] items-center gap-3 lg:grid-cols-[1fr_auto_1fr]">
         <div className="flex min-w-0 items-center gap-4">
           <h1 className="shrink-0 text-[17px] font-semibold tracking-tight">ARBOR</h1>
           <StatusButton onOpen={() => setOpen(true)} />
         </div>
-        <BatteryReadout />
+        <span className="num hidden text-center text-[13px] tracking-[0.14em] text-[#8E8E93] lg:block">
+          <ClockReadout />
+        </span>
+        <div className="justify-self-end">
+          <BatteryReadout />
+        </div>
       </div>
       <Drawer.Root open={open} onOpenChange={setOpen} shouldScaleBackground={false} noBodyStyles>
         <Drawer.Portal>
           <Drawer.Overlay className="fixed inset-0 z-50 bg-black/70" />
-          <Drawer.Content className="fixed inset-x-0 bottom-0 z-50 flex max-h-[88dvh] flex-col rounded-t-[22px] bg-[#141416] outline-none">
+          <Drawer.Content className="fixed inset-x-0 bottom-0 z-50 flex max-h-[88dvh] flex-col rounded-t-[22px] bg-[#1C1C1E] outline-none">
             <Drawer.Handle className="mx-auto mt-3 h-1 w-10 shrink-0 rounded-full bg-[#3A3A3C]" />
             <Drawer.Title className="sr-only">Pi link</Drawer.Title>
             <Drawer.Description className="sr-only">Choose a robot endpoint or rediscover the Pi.</Drawer.Description>

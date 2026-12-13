@@ -8,21 +8,21 @@ function Ring({ value, color, label }: { value: number | null; color: string; la
   return (
     <div className="flex flex-col items-center gap-2">
       <svg width="76" height="76" viewBox="0 0 76 76" aria-hidden>
-        <circle cx="38" cy="38" r={radius} fill="none" stroke="#26262A" strokeWidth="5" />
+        <circle cx="38" cy="38" r={radius} fill="none" stroke="#2C2C2E" strokeWidth="4" />
         <circle
           cx="38"
           cy="38"
           r={radius}
           fill="none"
           stroke={color}
-          strokeWidth="5"
+          strokeWidth="4"
           strokeLinecap="round"
           strokeDasharray={circumference}
           strokeDashoffset={circumference * (1 - amount)}
           transform="rotate(-90 38 38)"
         />
-        <text x="38" y="42" textAnchor="middle" fill="#FFFFFF" fontSize="15" fontWeight="600">
-          {value == null ? '—' : Math.round(value)}
+        <text x="38" y="42" textAnchor="middle" fill="#FFFFFF" fontSize="13" fontWeight="600">
+          {value == null ? '—' : `${Math.round(value)}${label === 'Temp' ? '°' : '%'}`}
         </text>
       </svg>
       <span className="micro">{label}</span>
@@ -62,7 +62,7 @@ function Sparkline() {
 
   return (
     <svg viewBox={`0 0 ${width} ${height}`} className="mt-3 h-9 w-full" aria-hidden>
-      <polyline fill="none" stroke="#FFFFFF" strokeWidth="1.5" points={line} />
+      <polyline fill="none" stroke="#0A84FF" strokeWidth="1.5" points={line} />
     </svg>
   );
 }
@@ -74,19 +74,26 @@ export function TelemetryStrip() {
   const uptime = useRobotStore((state) => state.uptime);
   const hasTelemetry = useRobotStore((state) => state.lastTelemetryAt != null);
   const stale = useRobotStore((state) => state.telemetryStale);
+  const latencyMs = useRobotStore((state) => state.latencyMs);
 
   return (
-    <section data-testid="telemetry-strip" className="rounded-[22px] bg-[#141416] px-4 py-4">
+    <section data-testid="telemetry-strip" className="rounded-[20px] border border-white/[0.06] bg-[#1C1C1E] px-4 py-4">
       <div className="grid grid-cols-3">
-        <Ring value={hasTelemetry ? cpu : null} color="#38BDF8" label="CPU" />
-        <Ring value={hasTelemetry ? ram : null} color="#4ADE80" label="RAM" />
-        <Ring value={hasTelemetry ? temperature : null} color={hasTelemetry && temperature > 70 ? '#EF4444' : '#FB923C'} label="Temp" />
+        <Ring value={hasTelemetry ? cpu : null} color="#0A84FF" label="CPU" />
+        <Ring value={hasTelemetry ? ram : null} color="#30D158" label="RAM" />
+        <Ring value={hasTelemetry ? temperature : null} color={hasTelemetry && temperature > 70 ? '#FF453A' : '#FF9F0A'} label="Temp" />
       </div>
-      <div className="mt-4 flex items-baseline justify-between">
+      <div className="mt-3 border-t border-white/[0.06] pt-3">
+        <div className="flex items-baseline justify-between">
+          <span className="micro">Link latency</span>
+          <span className="num text-[13px] font-medium">{latencyMs == null ? '—' : `${Math.round(latencyMs)} ms`}</span>
+        </div>
+        <Sparkline />
+      </div>
+      <div className="mt-1 flex items-baseline justify-between">
         <span className="micro">Uptime</span>
         <span className="num text-sm font-semibold">{hasTelemetry ? uptime : '—'}</span>
       </div>
-      <Sparkline />
       {stale ? <p className="micro mt-2 text-center">Held</p> : null}
     </section>
   );

@@ -3,9 +3,9 @@ import { cn } from '@/lib/utils';
 
 function tone(cm: number, has: boolean) {
   if (!has) return { bar: 'bg-[#3A3A3C]', text: 'text-[#8E8E93]' };
-  if (cm < 50) return { bar: 'bg-[#EF4444]', text: 'text-white' };
-  if (cm <= 100) return { bar: 'bg-[#FB923C]', text: 'text-white' };
-  return { bar: 'bg-[#22C55E]', text: 'text-white' };
+  if (cm < 50) return { bar: 'bg-[#FF453A]', text: 'text-white' };
+  if (cm <= 100) return { bar: 'bg-[#FF9F0A]', text: 'text-white' };
+  return { bar: 'bg-[#30D158]', text: 'text-white' };
 }
 
 function Bar({ cm, has }: { cm: number; has: boolean }) {
@@ -46,7 +46,7 @@ export function SensorPanel() {
   const showAgents = hasTelemetry && (winner !== 'None' || navigator + hazard + social > 0);
 
   return (
-    <section className="rounded-[22px] bg-[#141416] px-3 py-3">
+    <section className="rounded-[20px] border border-white/[0.06] bg-[#1C1C1E] px-3 py-3">
       <div className="mb-2 flex items-center justify-between">
         <h2 className="micro">Proximity</h2>
         {stale ? <span className="text-[10px] tracking-[0.12em] text-amber-300">HELD</span> : null}
@@ -67,8 +67,8 @@ export function SensorPanel() {
         </div>
         <Reading label="Right" cm={right} has={hasTelemetry} />
       </div>
-      <p className="num mt-2 text-center text-[11px] text-zinc-400">
-        Roll {hasTelemetry ? roll.toFixed(1) : '—'} · Pitch {hasTelemetry ? pitch.toFixed(1) : '—'} · Yaw {hasTelemetry ? yaw.toFixed(1) : '—'}
+      <p className="num mt-2 text-center text-[11px] text-[#8E8E93]">
+        ROLL {hasTelemetry ? `${roll.toFixed(1)}°` : '—'} · PITCH {hasTelemetry ? `${pitch.toFixed(1)}°` : '—'} · YAW {hasTelemetry ? `${yaw.toFixed(1)}°` : '—'}
         {showAgents ? ` · ${winner} ${navigator.toFixed(2)} / ${hazard.toFixed(2)} / ${social.toFixed(2)}` : ''}
       </p>
     </section>

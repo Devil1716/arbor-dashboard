@@ -3,7 +3,7 @@ import { m } from 'motion/react';
 import { usePrefersReducedMotion } from '@/lib/usePrefersReducedMotion';
 import { cn } from '@/lib/utils';
 
-const SPRING = { type: 'spring' as const, stiffness: 420, damping: 32 };
+const SPRING = { type: 'spring' as const, stiffness: 400, damping: 32 };
 
 export function Reveal({
   children,
@@ -40,7 +40,7 @@ export function Press({ className, children, ...props }: PressProps) {
   const reduce = usePrefersReducedMotion();
   return (
     <m.button
-      whileTap={reduce ? undefined : { scale: 0.94 }}
+      whileTap={reduce ? undefined : { scale: 0.95 }}
       transition={SPRING}
       className={className}
       {...props}

@@ -77,11 +77,11 @@ export function ConnectionPanel({ showRobot = false }: { showRobot?: boolean }) 
               }}
               className={cn(
                 'flex w-full items-center gap-3 rounded-2xl border px-3 py-3 text-left transition-[transform,opacity] duration-150 active:scale-[0.99]',
-                status.tone === 'live' ? 'border-white bg-[#141416]' : 'border-[#222226] bg-[#141416]',
+                status.tone === 'live' ? 'border-[#0A84FF] bg-[#1C1C1E]' : 'border-white/[0.06] bg-[#1C1C1E]',
               )}
             >
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#1E1E22]">
-                <span className={cn('h-2 w-2 rounded-full', status.tone === 'live' ? 'bg-[#22C55E]' : 'bg-[#3A3A3C]')} />
+                <span className={cn('h-2 w-2 rounded-full', status.tone === 'live' ? 'bg-[#30D158]' : 'bg-[#3A3A3C]')} />
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[15px] font-medium">{endpoint.name}</span>
@@ -159,7 +159,7 @@ export function ConnectionPanel({ showRobot = false }: { showRobot?: boolean }) 
           rediscover();
           toast.message('Searching for the Pi', { id: 'rediscover' });
         }}
-        className="h-12 rounded-full bg-white text-[15px] font-semibold text-black transition-[transform,opacity] duration-150 active:scale-[0.98]"
+        className="h-12 rounded-full bg-[#0A84FF] text-[15px] font-semibold text-white transition-[transform,opacity] duration-150 active:scale-95"
       >
         Reconnect / Rediscover Pi
       </button>

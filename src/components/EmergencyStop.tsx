@@ -72,7 +72,7 @@ export function EmergencyStop() {
       aria-label="Emergency stop"
       aria-pressed={latched}
       onClick={trigger}
-      className="inline-flex h-14 shrink-0 items-center gap-1.5 rounded-full bg-[#EF4444] px-5 text-sm font-semibold text-white transition-[transform,opacity] duration-150 active:scale-95"
+      className="inline-flex h-12 shrink-0 items-center gap-1.5 rounded-full bg-[#FF453A] px-4 text-sm font-semibold text-white transition-[transform,opacity] duration-150 active:scale-95"
     >
       <AlertOctagon className="h-4 w-4" />
       E-STOP

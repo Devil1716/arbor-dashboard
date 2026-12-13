@@ -13,7 +13,7 @@ function PageBody() {
       key={location.pathname}
       initial={reduce ? false : { opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={reduce ? { duration: 0 } : { type: 'spring', stiffness: 420, damping: 32 }}
+      transition={reduce ? { duration: 0 } : { type: 'spring', stiffness: 400, damping: 32 }}
     >
       <Outlet />
     </m.div>
@@ -30,8 +30,8 @@ export function Layout() {
         </main>
         <footer className="sticky bottom-0 z-30 bg-black px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2">
           <EStopBanner />
-          <div className="mx-auto flex w-full max-w-6xl items-center gap-3">
-            <div className="flex h-14 min-w-0 flex-1 items-center rounded-full bg-[#1C1C1F] px-2">
+          <div className="mx-auto flex w-full max-w-6xl items-center justify-center gap-3">
+            <div className="flex h-[52px] w-[240px] items-center rounded-full border border-white/10 bg-[#1C1C1E] px-1">
               <BottomNav />
             </div>
             <EmergencyStop />

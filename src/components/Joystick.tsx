@@ -27,7 +27,7 @@ export function Joystick({ gain = 1 }: { gain?: number }) {
 
   const note = (nx: number, ny: number) => {
     const readout = readoutRef.current;
-    if (readout) readout.textContent = `THROTTLE ${Math.round(ny * 100)}  ·  STEER ${Math.round(nx * 100)}`;
+    if (readout) readout.textContent = `THROTTLE ${(ny).toFixed(2)}  ·  STEER ${(nx).toFixed(2)}`;
     if (throttleRef.current) throttleRef.current.style.transform = `scaleX(${Math.min(1, Math.abs(ny))})`;
     if (steerRef.current) steerRef.current.style.transform = `scaleX(${Math.min(1, Math.abs(nx))})`;
   };
@@ -142,18 +142,31 @@ export function Joystick({ gain = 1 }: { gain?: number }) {
         onContextMenu={(event) => event.preventDefault()}
       >
         <svg viewBox="0 0 208 208" className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden>
-          <circle cx="104" cy="104" r="98" fill="#141416" stroke="#27272A" strokeWidth="10" />
-          <circle cx="104" cy="14" r="3" fill="#8E8E93" />
-          <circle cx="104" cy="194" r="3" fill="#8E8E93" />
-          <circle cx="14" cy="104" r="3" fill="#8E8E93" />
-          <circle cx="194" cy="104" r="3" fill="#8E8E93" />
+          <circle cx="104" cy="104" r="90" fill="#141416" stroke="rgba(255,255,255,0.08)" />
+          <line x1="104" y1="22" x2="104" y2="186" stroke="rgba(255,255,255,0.08)" />
+          <line x1="22" y1="104" x2="186" y2="104" stroke="rgba(255,255,255,0.08)" />
+          {Array.from({ length: 12 }, (_, index) => {
+            const angle = (index / 12) * Math.PI * 2;
+            return (
+              <line
+                key={index}
+                x1={104 + Math.cos(angle) * 82}
+                y1={104 + Math.sin(angle) * 82}
+                x2={104 + Math.cos(angle) * 90}
+                y2={104 + Math.sin(angle) * 90}
+                stroke="rgba(255,255,255,0.35)"
+                strokeWidth="1"
+              />
+            );
+          })}
         </svg>
         <div
           ref={stickRef}
-          className="stick-snap absolute left-1/2 top-1/2 h-14 w-14 rounded-full bg-white"
+          className="stick-snap absolute left-1/2 top-1/2 h-14 w-14 rounded-full border border-white/20 bg-[#2C2C2E]"
           style={{ transform: 'translate3d(-28px, -28px, 0)' }}
         >
-          <div className="absolute left-1/2 top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#1C1C1E]" />
+          <div className="absolute inset-2 rounded-full border border-white/15" />
+          <div className="absolute left-1/2 top-1/2 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#0A84FF]" />
         </div>
         {!enabled ? (
           <div className="absolute inset-3 flex items-center justify-center rounded-full bg-black/70">
@@ -176,7 +189,7 @@ export function Joystick({ gain = 1 }: { gain?: number }) {
         </div>
       </div>
       <p ref={readoutRef} className="num mt-2 text-center text-[10px] tracking-[0.14em] text-zinc-400">
-        THROTTLE 0  ·  STEER 0
+        THROTTLE 0.00  ·  STEER 0.00
       </p>
     </div>
   );

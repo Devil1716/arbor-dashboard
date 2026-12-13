@@ -18,10 +18,10 @@ export function ModeList() {
   const linked = useRobotStore((state) => state.phase === 'connected');
 
   return (
-    <section data-testid="mode-list" className="rounded-[22px] bg-[#141416] p-3">
+    <section data-testid="mode-list" className="rounded-[20px] border border-white/[0.06] bg-[#1C1C1E] p-3">
       <div className="mb-2 flex items-center justify-between px-0.5">
         <h2 className="micro">Operation mode</h2>
-        {!linked ? <span className="text-[11px] tracking-[0.1em] text-[#FB923C]">LINK REQUIRED</span> : null}
+        {!linked ? <span className="text-[11px] tracking-[0.1em] text-[#FF9F0A]">LINK REQUIRED</span> : null}
       </div>
       <div role="radiogroup" aria-label="Operation mode" className="grid grid-cols-2 gap-2">
         {MODES.map((item) => {
@@ -40,15 +40,15 @@ export function ModeList() {
                 });
               }}
               className={cn(
-                'relative flex items-center gap-2 overflow-hidden rounded-2xl px-3 py-3 text-left',
-                active ? 'text-black' : 'bg-[#1E1E22] text-white',
+                'relative flex items-center gap-2 overflow-hidden rounded-2xl border px-3 py-3 text-left text-white',
+                active ? 'border-[#0A84FF] bg-[#0A84FF]/15' : 'border-transparent bg-[#2C2C2E]',
               )}
             >
-              {active ? <SlidePill id="mode-glow" className="rounded-2xl bg-white" /> : null}
-              <Icon className="relative h-4 w-4 shrink-0" />
+              {active ? <SlidePill id="mode-glow" className="rounded-2xl border-[1.5px] border-[#0A84FF] bg-[#0A84FF]/10" /> : null}
+              <Icon className={cn('relative h-4 w-4 shrink-0', active ? 'text-[#0A84FF]' : 'text-[#8E8E93]')} />
               <span className="relative min-w-0">
-                <span className="block truncate text-[13px] font-medium">{item.mode}</span>
-                <span className={cn('block truncate text-[10px]', active ? 'text-black/60' : 'text-[#8E8E93]')}>{item.hint}</span>
+                <span className="block truncate text-[13px] font-medium text-white">{item.mode}</span>
+                <span className="block truncate text-[10px] text-[#8E8E93]">{item.hint}</span>
               </span>
             </Press>
           );

@@ -64,8 +64,8 @@ export function QuickActions() {
               onClick={item.onClick}
               aria-pressed={item.hot}
               className={cn(
-                'flex h-14 w-14 items-center justify-center rounded-full disabled:opacity-40',
-                item.hot ? 'bg-white text-black' : 'bg-[#1E1E22] text-white',
+                'flex h-14 w-14 items-center justify-center rounded-full border border-white/10 disabled:opacity-40',
+                item.hot ? 'bg-[#0A84FF] text-white' : 'bg-[#1C1C1E] text-white',
               )}
             >
               <Icon className="h-5 w-5" />
