@@ -12,6 +12,9 @@ export function Joystick({ gain = 1 }: { gain?: number }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const stickRef = useRef<HTMLDivElement>(null);
   const readoutRef = useRef<HTMLParagraphElement>(null);
+  const glowRef = useRef<HTMLDivElement>(null);
+  const throttleRef = useRef<HTMLDivElement>(null);
+  const steerRef = useRef<HTMLDivElement>(null);
   const enabledRef = useRef(enabled);
   const speedRef = useRef(maxSpeed);
   const gainRef = useRef(gain);
@@ -25,8 +28,9 @@ export function Joystick({ gain = 1 }: { gain?: number }) {
 
   const note = (nx: number, ny: number) => {
     const readout = readoutRef.current;
-    if (!readout) return;
-    readout.textContent = `THROTTLE ${Math.round(ny * 100)}  ·  STEER ${Math.round(nx * 100)}`;
+    if (readout) readout.textContent = `THROTTLE ${Math.round(ny * 100)}  ·  STEER ${Math.round(nx * 100)}`;
+    if (throttleRef.current) throttleRef.current.style.transform = `scaleX(${Math.min(1, Math.abs(ny))})`;
+    if (steerRef.current) steerRef.current.style.transform = `scaleX(${Math.min(1, Math.abs(nx))})`;
   };
 
   const send = (nx: number, ny: number) => {
@@ -40,6 +44,12 @@ export function Joystick({ gain = 1 }: { gain?: number }) {
     if (!stick) return;
     stick.classList.toggle('stick-snap', snap);
     stick.style.transform = `translate3d(${x - 28}px, ${y - 28}px, 0)`;
+    const glow = glowRef.current;
+    if (!glow) return;
+    const mag = Math.min(1, Math.hypot(x, y) / MAX_TRAVEL);
+    const deg = (Math.atan2(y, x) * 180) / Math.PI + 90;
+    glow.style.opacity = String(mag);
+    glow.style.transform = `translate(-50%, -50%) rotate(${deg}deg)`;
   };
 
   useEffect(() => {
@@ -139,24 +149,58 @@ export function Joystick({ gain = 1 }: { gain?: number }) {
         onContextMenu={(event) => event.preventDefault()}
       >
         <svg viewBox="0 0 208 208" className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden>
-          <circle cx="104" cy="104" r="98" fill="#12141a" stroke="rgba(255,255,255,0.14)" />
-          <circle cx="104" cy="104" r="66" fill="none" stroke="rgba(255,255,255,0.12)" />
-          <circle cx="104" cy="104" r="34" fill="none" stroke="rgba(255,255,255,0.12)" />
-          <path d="M104 8v14M104 186v14M8 104h14M186 104h14" stroke="rgba(255,255,255,0.4)" strokeWidth="1.5" />
-          <path d="M104 28l-5 8h10zM104 180l-5-8h10zM28 104l8-5v10zM180 104l-8-5v10z" fill="rgba(255,255,255,0.28)" />
+          <circle cx="104" cy="104" r="98" fill="#0c1016" stroke="rgba(255,255,255,0.16)" />
+          <circle cx="104" cy="104" r="66" fill="none" stroke="rgba(34,211,238,0.18)" />
+          <circle cx="104" cy="104" r="34" fill="none" stroke="rgba(16,185,129,0.28)" />
+          {Array.from({ length: 24 }, (_, index) => {
+            const angle = (index / 24) * Math.PI * 2;
+            const inner = index % 6 === 0 ? 86 : 92;
+            return (
+              <line
+                key={index}
+                x1={104 + Math.cos(angle) * inner}
+                y1={104 + Math.sin(angle) * inner}
+                x2={104 + Math.cos(angle) * 98}
+                y2={104 + Math.sin(angle) * 98}
+                stroke="rgba(255,255,255,0.35)"
+                strokeWidth={index % 6 === 0 ? 1.4 : 0.6}
+              />
+            );
+          })}
+          <path d="M104 22l-4 7h8zM104 186l-4-7h8zM22 104l7-4v8zM186 104l-7-4v8z" fill="rgba(255,255,255,0.45)" />
         </svg>
         <div
+          ref={glowRef}
+          className="pointer-events-none absolute left-1/2 top-1/2 h-24 w-16 opacity-0"
+          style={{ transform: 'translate(-50%, -50%)', background: 'linear-gradient(to top, rgba(16,185,129,0.45), rgba(34,211,238,0.05))', clipPath: 'polygon(50% 0, 12% 100%, 88% 100%)' }}
+        />
+        <div
           ref={stickRef}
-          className="stick-snap absolute left-1/2 top-1/2 h-14 w-14 rounded-full border border-white/45 bg-[#1a1d24]"
-          style={{ transform: 'translate3d(-28px, -28px, 0)', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.35)' }}
+          className="stick-snap absolute left-1/2 top-1/2 h-14 w-14 rounded-full border border-[#10b981]/70 bg-[#12161d]"
+          style={{ transform: 'translate3d(-28px, -28px, 0)', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.4)' }}
         >
-          <div className="absolute inset-[7px] rounded-full border border-white/25" />
+          <div className="absolute inset-1.5 rounded-full border border-white/20" />
+          <div className="absolute inset-3 rounded-full border border-[#22d3ee]/50" />
         </div>
         {!enabled ? (
           <div className="absolute inset-3 flex items-center justify-center rounded-full bg-[#090a0d]/75">
             <span className="text-sm text-zinc-400">Link required</span>
           </div>
         ) : null}
+      </div>
+      <div className="mt-3 grid grid-cols-2 gap-2">
+        <div>
+          <div className="micro mb-1">Throttle</div>
+          <div className="h-1 overflow-hidden rounded-full bg-white/10">
+            <div ref={throttleRef} className="h-full w-full origin-left bg-[linear-gradient(90deg,#10b981,#22d3ee)]" style={{ transform: 'scaleX(0)' }} />
+          </div>
+        </div>
+        <div>
+          <div className="micro mb-1">Steer</div>
+          <div className="h-1 overflow-hidden rounded-full bg-white/10">
+            <div ref={steerRef} className="h-full w-full origin-left bg-[#22d3ee]" style={{ transform: 'scaleX(0)' }} />
+          </div>
+        </div>
       </div>
       <p ref={readoutRef} className="num mt-2 text-center text-[10px] tracking-[0.14em] text-zinc-400">
         THROTTLE 0  ·  STEER 0

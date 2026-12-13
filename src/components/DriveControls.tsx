@@ -3,6 +3,7 @@ import { cn } from '@/lib/utils';
 import { useRobotStore } from '@/store/useRobotStore';
 import { DPad } from '@/components/DPad';
 import { Joystick } from '@/components/Joystick';
+import { SlidePill } from '@/components/motion-ui';
 
 type Scheme = 'analog' | 'fine' | 'dpad';
 
@@ -30,11 +31,12 @@ export function DriveControls() {
                 aria-checked={scheme === item.id}
                 onClick={() => setScheme(item.id)}
                 className={cn(
-                  'rounded-full px-2.5 py-1 text-[10px] font-medium tracking-wide transition-[transform,opacity] duration-150',
-                  scheme === item.id ? 'bg-[#181b22] text-white' : 'text-zinc-500',
+                  'relative rounded-full px-2.5 py-1 text-[10px] font-medium tracking-wide',
+                  scheme === item.id ? 'text-white' : 'text-zinc-500',
                 )}
               >
-                {item.label}
+                {scheme === item.id ? <SlidePill id="drive-mode-pill" className="rounded-full bg-[#10b981]/20" /> : null}
+                <span className="relative">{item.label}</span>
               </button>
             ))}
           </div>

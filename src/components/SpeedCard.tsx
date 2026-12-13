@@ -3,6 +3,7 @@ import { speedPreset } from '@/lib/drive';
 import { cn } from '@/lib/utils';
 import { useRobotStore } from '@/store/useRobotStore';
 import { Slider } from '@/components/ui/slider';
+import { Press, SlidePill } from '@/components/motion-ui';
 
 const PRESETS = [
   { id: 'Crawl', value: 35 },
@@ -21,7 +22,7 @@ export function SpeedCard() {
         <h2 className="micro">Speed limit</h2>
         <span className="text-[11px] text-[#10b981]">{preset}</span>
       </div>
-      <div className="mt-3">
+      <div className="mt-4">
         <Slider
           min={10}
           max={100}
@@ -34,40 +35,46 @@ export function SpeedCard() {
           aria-label="Speed limit"
         />
       </div>
+      <div className="mt-1 flex justify-between px-0.5">
+        {[0, 25, 50, 75, 100].map((tick) => (
+          <span key={tick} className="h-1 w-px bg-white/25" />
+        ))}
+      </div>
       <div className="mt-3 flex items-center justify-between">
-        <button
+        <Press
           type="button"
           aria-label="Decrease speed"
           onClick={() => setMaxSpeed(maxSpeed - 5)}
-          className="raised flex h-9 w-9 items-center justify-center rounded-full transition-[transform,opacity] duration-150 active:scale-95"
+          className="raised flex h-9 w-9 items-center justify-center rounded-full"
         >
           <Minus className="h-4 w-4" />
-        </button>
-        <div className="num text-[28px] font-semibold leading-none tracking-tight">{maxSpeed}%</div>
-        <button
+        </Press>
+        <div className="num text-[32px] font-semibold leading-none tracking-tight">{maxSpeed}%</div>
+        <Press
           type="button"
           aria-label="Increase speed"
           onClick={() => setMaxSpeed(maxSpeed + 5)}
-          className="raised flex h-9 w-9 items-center justify-center rounded-full transition-[transform,opacity] duration-150 active:scale-95"
+          className="raised flex h-9 w-9 items-center justify-center rounded-full"
         >
           <Plus className="h-4 w-4" />
-        </button>
+        </Press>
       </div>
       <div className="mt-3 grid grid-cols-3 gap-1.5">
         {PRESETS.map((item) => {
-          const active = maxSpeed === item.value;
+          const active = preset === item.id;
           return (
-            <button
+            <Press
               key={item.id}
               type="button"
               onClick={() => setMaxSpeed(item.value)}
               className={cn(
-                'rounded-full px-1 py-1.5 text-[10px] font-medium tracking-wide transition-[transform,opacity] duration-150 active:scale-95',
-                active ? 'border border-[#10b981]/55 bg-[#10b981]/12 text-white' : 'raised text-zinc-400',
+                'relative overflow-hidden rounded-full px-1 py-1.5 text-[10px] font-medium tracking-wide',
+                active ? 'text-white' : 'raised text-zinc-400',
               )}
             >
-              {item.id} {item.value}%
-            </button>
+              {active ? <SlidePill id="speed-preset-pill" className="rounded-full border border-[#10b981]/60 bg-[#10b981]/15" /> : null}
+              <span className="relative">{item.id} {item.value}%</span>
+            </Press>
           );
         })}
       </div>

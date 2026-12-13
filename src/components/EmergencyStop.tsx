@@ -74,9 +74,13 @@ export function EmergencyStop() {
       aria-pressed={latched}
       onClick={trigger}
       className={cn(
-        'inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-red-600 px-4 text-sm font-semibold text-white transition-[transform,opacity] duration-150 active:scale-95',
-        latched && 'bg-red-700',
+        'estop-switch inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full px-4 text-sm font-semibold text-white transition-[transform,opacity] duration-150 active:scale-95',
+        latched && 'danger-pulse',
       )}
+      style={{
+        background: 'linear-gradient(180deg, #ff5a70 0%, #ff2e4c 58%, #c41632 100%)',
+        boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.35)',
+      }}
     >
       <AlertOctagon className="h-4 w-4" />
       E-STOP

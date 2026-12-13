@@ -77,13 +77,12 @@ export function ConnectionPanel({ showRobot = false }: { showRobot?: boolean }) 
               }}
               className={cn(
                 'flex w-full items-center gap-3 rounded-2xl px-3 py-3 text-left transition-[transform,opacity] duration-150 active:scale-[0.99]',
-                status.tone === 'live'
-                  ? 'border border-[#10b981]/55 bg-[#10b981]/10'
-                  : 'panel',
+                status.tone === 'live' ? 'live-surface' : 'panel',
               )}
             >
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-background">
-                <Radio className={cn('h-5 w-5', status.tone === 'live' ? 'text-live' : 'text-muted-foreground')} />
+              <span className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-black/30">
+                {status.tone === 'live' ? <span className="beacon absolute h-8 w-8 rounded-full border border-[#10b981]/50" /> : null}
+                <Radio className={cn('relative h-5 w-5', status.tone === 'live' ? 'text-[#10b981]' : 'text-zinc-500')} />
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[15px] font-medium">{endpoint.name}</span>
@@ -161,8 +160,11 @@ export function ConnectionPanel({ showRobot = false }: { showRobot?: boolean }) 
           rediscover();
           toast.message('Searching for the Pi', { id: 'rediscover' });
         }}
-        className="h-11 rounded-full bg-[#f4f1ea] text-[15px] font-semibold text-[#14120e] transition-[transform,opacity] duration-150 active:scale-[0.99]"
+        className="relative h-11 overflow-hidden rounded-full bg-[#f4f1ea] text-[15px] font-semibold text-[#14120e] transition-[transform,opacity] duration-150 active:scale-[0.99]"
       >
+        {(phase === 'discovering' || phase === 'connecting') ? (
+          <span className="radar-sweep pointer-events-none absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 rounded-full border-2 border-transparent border-t-[#10b981]" />
+        ) : null}
         Reconnect / Rediscover Pi
       </button>
       {linkError ? <p className="text-center text-[13px] text-warning">{linkError}</p> : null}

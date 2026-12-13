@@ -54,7 +54,7 @@ function ConnectionPill({ onOpen }: { onOpen: () => void }) {
         offline && 'border-white/10 bg-white/5 text-zinc-400',
       )}
     >
-      <span className={cn('h-1.5 w-1.5 shrink-0 rounded-full bg-current')} />
+      <span className={cn('h-1.5 w-1.5 shrink-0 rounded-full bg-current', live && 'beacon')} />
       <span className="truncate">{label}</span>
     </button>
   );
@@ -64,7 +64,7 @@ export function TopBar() {
   const [open, setOpen] = useState(false);
 
   return (
-    <header className="sticky top-0 z-30 border-b border-white/[0.07] bg-[#090a0d] px-3 pt-[env(safe-area-inset-top)]">
+    <header className="sticky top-0 z-30 border-b border-white/[0.08] bg-[#050608]/95 px-3 pt-[env(safe-area-inset-top)]">
       <div className="mx-auto flex h-14 w-full max-w-6xl items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2.5">
           <h1 className="shrink-0 text-[15px] font-semibold tracking-[0.18em]">ARBOR</h1>

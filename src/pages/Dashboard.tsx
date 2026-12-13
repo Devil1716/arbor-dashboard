@@ -6,11 +6,12 @@ import { QuickActions } from '@/components/QuickActions';
 import { SensorPanel } from '@/components/SensorPanel';
 import { SpeedCard } from '@/components/SpeedCard';
 import { TelemetryStrip } from '@/components/TelemetryStrip';
+import { Reveal } from '@/components/motion-ui';
 
 export function Dashboard() {
   return (
     <div data-testid="dashboard" className="flex flex-col gap-3 lg:grid lg:grid-cols-12 lg:items-start lg:gap-4">
-      <div className="flex flex-col gap-3 lg:col-span-7">
+      <Reveal className="flex flex-col gap-3 lg:col-span-7" delay={0.02}>
         <CameraFeed />
         <QuickActions />
         <div className="flex flex-col gap-3 lg:grid lg:grid-cols-5 lg:items-start">
@@ -24,15 +25,15 @@ export function Dashboard() {
             <TelemetryStrip />
           </div>
         </div>
-      </div>
-      <div className="flex flex-col gap-3 lg:col-span-5">
+      </Reveal>
+      <Reveal className="flex flex-col gap-3 lg:col-span-5" delay={0.08}>
         <div className="hidden lg:block">
           <TelemetryStrip />
         </div>
         <ModeList />
         <SensorPanel />
         <PositionCard />
-      </div>
+      </Reveal>
     </div>
   );
 }

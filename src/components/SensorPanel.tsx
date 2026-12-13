@@ -23,7 +23,7 @@ function Reading({ label, cm, has }: { label: string; cm: number; has: boolean }
   return (
     <div className="text-center">
       <div className="micro">{label}</div>
-      <div className={cn('num text-sm font-semibold', paint.text)}>{has ? Math.round(cm) : '—'}</div>
+      <div className={cn('num text-sm font-semibold', paint.text, has && cm < 50 && 'danger-pulse')}>{has ? Math.round(cm) : '—'}</div>
       <Bar cm={cm} has={has} />
     </div>
   );
@@ -55,15 +55,21 @@ export function SensorPanel() {
         <Reading label="Left" cm={left} has={hasTelemetry} />
         <div className="flex flex-col items-center gap-2">
           <Reading label="Front" cm={front} has={hasTelemetry} />
-          <svg viewBox="0 0 88 108" className="h-24 w-20" aria-hidden>
+          <div className="relative flex h-28 w-28 items-center justify-center">
+            <div className="radar-sweep absolute h-28 w-28 rounded-full bg-[conic-gradient(from_0deg,transparent_0deg,transparent_300deg,rgba(16,185,129,0.35)_360deg)]" />
+            <div className="absolute h-20 w-20 rounded-full border border-[#10b981]/25" />
+            <div className="absolute h-12 w-12 rounded-full border border-[#22d3ee]/25" />
+          <svg viewBox="0 0 88 108" className="relative h-24 w-20" aria-hidden>
             <rect x="8" y="28" width="10" height="22" rx="3" fill="#27272a" />
             <rect x="70" y="28" width="10" height="22" rx="3" fill="#27272a" />
             <rect x="8" y="62" width="10" height="22" rx="3" fill="#27272a" />
             <rect x="70" y="62" width="10" height="22" rx="3" fill="#27272a" />
             <rect x="22" y="14" width="44" height="80" rx="14" fill="#181b22" stroke="#10b981" strokeWidth="1.5" />
-            <rect x="32" y="26" width="24" height="14" rx="3" fill="#10b981" opacity="0.85" />
-            <circle cx="44" cy="58" r="4" fill="#f4f4f5" />
+            <rect x="32" y="26" width="24" height="10" rx="2" fill="#22d3ee" />
+            <circle cx="44" cy="52" r="9" fill="#0c1016" stroke="#10b981" strokeWidth="1.5" />
+            <circle cx="44" cy="52" r="3" fill="#10b981" />
           </svg>
+          </div>
           <Reading label="Rear" cm={rear} has={hasTelemetry} />
         </div>
         <Reading label="Right" cm={right} has={hasTelemetry} />

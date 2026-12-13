@@ -2,6 +2,7 @@ import { Bluetooth, Gamepad2, Navigation, Route, User, type LucideIcon } from 'l
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import { useRobotStore, type RobotMode } from '@/store/useRobotStore';
+import { Press, SlidePill } from '@/components/motion-ui';
 
 const MODES: { mode: RobotMode; hint: string; icon: LucideIcon }[] = [
   { mode: 'Manual', hint: 'Direct stick', icon: Gamepad2 },
@@ -27,7 +28,7 @@ export function ModeList() {
           const active = mode === item.mode;
           const Icon = item.icon;
           return (
-            <button
+            <Press
               key={item.mode}
               type="button"
               role="radio"
@@ -39,18 +40,17 @@ export function ModeList() {
                 });
               }}
               className={cn(
-                'flex items-center gap-2 rounded-xl px-2.5 py-2.5 text-left transition-[transform,opacity] duration-150 active:scale-[0.98]',
-                active
-                  ? 'border border-[#10b981]/55 bg-[#10b981]/12'
-                  : 'raised',
+                'relative flex items-center gap-2 overflow-hidden rounded-xl px-2.5 py-2.5 text-left',
+                active ? 'text-white' : 'raised',
               )}
             >
-              <Icon className={cn('h-4 w-4 shrink-0', active ? 'text-[#10b981]' : 'text-zinc-400')} />
-              <span className="min-w-0">
+              {active ? <SlidePill id="mode-glow" className="live-surface rounded-xl" /> : null}
+              <Icon className={cn('relative h-4 w-4 shrink-0', active ? 'text-[#10b981]' : 'text-zinc-400')} />
+              <span className="relative min-w-0">
                 <span className="block truncate text-[13px] font-medium text-white">{item.mode}</span>
                 <span className="block truncate text-[10px] text-zinc-400">{item.hint}</span>
               </span>
-            </button>
+            </Press>
           );
         })}
       </div>
