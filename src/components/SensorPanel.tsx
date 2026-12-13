@@ -2,10 +2,10 @@ import { useRobotStore } from '@/store/useRobotStore';
 import { cn } from '@/lib/utils';
 
 function tone(cm: number, has: boolean) {
-  if (!has) return { bar: 'bg-white/15', text: 'text-zinc-500' };
-  if (cm < 50) return { bar: 'bg-red-500', text: 'text-red-400' };
-  if (cm <= 100) return { bar: 'bg-amber-400', text: 'text-amber-300' };
-  return { bar: 'bg-[#10b981]', text: 'text-emerald-300' };
+  if (!has) return { bar: 'bg-[#3A3A3C]', text: 'text-[#8E8E93]' };
+  if (cm < 50) return { bar: 'bg-[#EF4444]', text: 'text-white' };
+  if (cm <= 100) return { bar: 'bg-[#FB923C]', text: 'text-white' };
+  return { bar: 'bg-[#22C55E]', text: 'text-white' };
 }
 
 function Bar({ cm, has }: { cm: number; has: boolean }) {
@@ -23,7 +23,7 @@ function Reading({ label, cm, has }: { label: string; cm: number; has: boolean }
   return (
     <div className="text-center">
       <div className="micro">{label}</div>
-      <div className={cn('num text-sm font-semibold', paint.text, has && cm < 50 && 'danger-pulse')}>{has ? Math.round(cm) : '—'}</div>
+      <div className={cn('num text-sm font-semibold', paint.text)}>{has ? Math.round(cm) : '—'}</div>
       <Bar cm={cm} has={has} />
     </div>
   );
@@ -46,7 +46,7 @@ export function SensorPanel() {
   const showAgents = hasTelemetry && (winner !== 'None' || navigator + hazard + social > 0);
 
   return (
-    <section className="panel rounded-2xl px-3 py-3">
+    <section className="rounded-[22px] bg-[#141416] px-3 py-3">
       <div className="mb-2 flex items-center justify-between">
         <h2 className="micro">Proximity</h2>
         {stale ? <span className="text-[10px] tracking-[0.12em] text-amber-300">HELD</span> : null}
@@ -55,21 +55,14 @@ export function SensorPanel() {
         <Reading label="Left" cm={left} has={hasTelemetry} />
         <div className="flex flex-col items-center gap-2">
           <Reading label="Front" cm={front} has={hasTelemetry} />
-          <div className="relative flex h-28 w-28 items-center justify-center">
-            <div className="radar-sweep absolute h-28 w-28 rounded-full bg-[conic-gradient(from_0deg,transparent_0deg,transparent_300deg,rgba(16,185,129,0.35)_360deg)]" />
-            <div className="absolute h-20 w-20 rounded-full border border-[#10b981]/25" />
-            <div className="absolute h-12 w-12 rounded-full border border-[#22d3ee]/25" />
-          <svg viewBox="0 0 88 108" className="relative h-24 w-20" aria-hidden>
-            <rect x="8" y="28" width="10" height="22" rx="3" fill="#27272a" />
-            <rect x="70" y="28" width="10" height="22" rx="3" fill="#27272a" />
-            <rect x="8" y="62" width="10" height="22" rx="3" fill="#27272a" />
-            <rect x="70" y="62" width="10" height="22" rx="3" fill="#27272a" />
-            <rect x="22" y="14" width="44" height="80" rx="14" fill="#181b22" stroke="#10b981" strokeWidth="1.5" />
-            <rect x="32" y="26" width="24" height="10" rx="2" fill="#22d3ee" />
-            <circle cx="44" cy="52" r="9" fill="#0c1016" stroke="#10b981" strokeWidth="1.5" />
-            <circle cx="44" cy="52" r="3" fill="#10b981" />
+          <svg viewBox="0 0 88 108" className="h-24 w-20" aria-hidden>
+            <rect x="8" y="28" width="10" height="22" rx="3" fill="none" stroke="#FFFFFF" />
+            <rect x="70" y="28" width="10" height="22" rx="3" fill="none" stroke="#FFFFFF" />
+            <rect x="8" y="62" width="10" height="22" rx="3" fill="none" stroke="#FFFFFF" />
+            <rect x="70" y="62" width="10" height="22" rx="3" fill="none" stroke="#FFFFFF" />
+            <rect x="22" y="14" width="44" height="80" rx="14" fill="none" stroke="#FFFFFF" strokeWidth="1.5" />
+            <rect x="34" y="28" width="20" height="6" rx="1" fill="#FFFFFF" />
           </svg>
-          </div>
           <Reading label="Rear" cm={rear} has={hasTelemetry} />
         </div>
         <Reading label="Right" cm={right} has={hasTelemetry} />

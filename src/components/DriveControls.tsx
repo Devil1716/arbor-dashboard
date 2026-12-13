@@ -18,11 +18,11 @@ export function DriveControls() {
   const [scheme, setScheme] = useState<Scheme>('analog');
 
   return (
-    <section className="panel rounded-2xl px-3 py-3">
+    <section className="rounded-[22px] bg-[#141416] px-3 py-3">
       <div className="mb-2 flex items-center justify-between gap-2">
         <h2 className="micro">{mode === 'Manual' ? 'Drive' : mode}</h2>
         {mode === 'Manual' ? (
-          <div role="radiogroup" aria-label="Drive scheme" className="grid grid-cols-3 rounded-full bg-[#090a0d] p-0.5">
+          <div role="radiogroup" aria-label="Drive scheme" className="grid grid-cols-3 rounded-full bg-[#1E1E22] p-0.5">
             {SCHEMES.map((item) => (
               <button
                 key={item.id}
@@ -32,10 +32,10 @@ export function DriveControls() {
                 onClick={() => setScheme(item.id)}
                 className={cn(
                   'relative rounded-full px-2.5 py-1 text-[10px] font-medium tracking-wide',
-                  scheme === item.id ? 'text-white' : 'text-zinc-500',
+                  scheme === item.id ? 'text-black' : 'text-[#8E8E93]',
                 )}
               >
-                {scheme === item.id ? <SlidePill id="drive-mode-pill" className="rounded-full bg-[#10b981]/20" /> : null}
+                {scheme === item.id ? <SlidePill id="drive-mode-pill" className="rounded-full bg-white" /> : null}
                 <span className="relative">{item.label}</span>
               </button>
             ))}

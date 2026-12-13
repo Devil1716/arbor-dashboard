@@ -17,10 +17,10 @@ export function SpeedCard() {
   const preset = speedPreset(maxSpeed);
 
   return (
-    <section data-testid="speed-card" className="panel rounded-2xl px-3.5 py-3.5">
-      <div className="flex items-center justify-between">
+    <section data-testid="speed-card" className="rounded-[22px] bg-[#141416] px-4 py-4">
+      <div className="flex items-end justify-between">
         <h2 className="micro">Speed limit</h2>
-        <span className="text-[11px] text-[#10b981]">{preset}</span>
+        <span className="num text-[40px] font-semibold leading-none tracking-tight">{maxSpeed}%</span>
       </div>
       <div className="mt-4">
         <Slider
@@ -35,26 +35,21 @@ export function SpeedCard() {
           aria-label="Speed limit"
         />
       </div>
-      <div className="mt-1 flex justify-between px-0.5">
-        {[0, 25, 50, 75, 100].map((tick) => (
-          <span key={tick} className="h-1 w-px bg-white/25" />
-        ))}
-      </div>
       <div className="mt-3 flex items-center justify-between">
         <Press
           type="button"
           aria-label="Decrease speed"
           onClick={() => setMaxSpeed(maxSpeed - 5)}
-          className="raised flex h-9 w-9 items-center justify-center rounded-full"
+          className="flex h-10 w-10 items-center justify-center rounded-full bg-[#1E1E22] text-white"
         >
           <Minus className="h-4 w-4" />
         </Press>
-        <div className="num text-[32px] font-semibold leading-none tracking-tight">{maxSpeed}%</div>
+        <span className="text-[11px] tracking-[0.1em] text-[#8E8E93]">{preset}</span>
         <Press
           type="button"
           aria-label="Increase speed"
           onClick={() => setMaxSpeed(maxSpeed + 5)}
-          className="raised flex h-9 w-9 items-center justify-center rounded-full"
+          className="flex h-10 w-10 items-center justify-center rounded-full bg-[#1E1E22] text-white"
         >
           <Plus className="h-4 w-4" />
         </Press>
@@ -68,11 +63,11 @@ export function SpeedCard() {
               type="button"
               onClick={() => setMaxSpeed(item.value)}
               className={cn(
-                'relative overflow-hidden rounded-full px-1 py-1.5 text-[10px] font-medium tracking-wide',
-                active ? 'text-white' : 'raised text-zinc-400',
+                'relative overflow-hidden rounded-xl px-1 py-2 text-[11px] font-medium',
+                active ? 'text-black' : 'bg-[#1E1E22] text-[#8E8E93]',
               )}
             >
-              {active ? <SlidePill id="speed-preset-pill" className="rounded-full border border-[#10b981]/60 bg-[#10b981]/15" /> : null}
+              {active ? <SlidePill id="speed-preset-pill" className="rounded-xl bg-white" /> : null}
               <span className="relative">{item.id} {item.value}%</span>
             </Press>
           );

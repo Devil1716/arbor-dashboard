@@ -1,5 +1,71 @@
+import { useEffect, useState } from 'react';
 import { useRobotStore } from '@/store/useRobotStore';
-import { cn } from '@/lib/utils';
+
+function Ring({ value, color, label }: { value: number | null; color: string; label: string }) {
+  const radius = 28;
+  const circumference = 2 * Math.PI * radius;
+  const amount = value == null ? 0 : Math.max(0, Math.min(100, value)) / 100;
+  return (
+    <div className="flex flex-col items-center gap-2">
+      <svg width="76" height="76" viewBox="0 0 76 76" aria-hidden>
+        <circle cx="38" cy="38" r={radius} fill="none" stroke="#26262A" strokeWidth="5" />
+        <circle
+          cx="38"
+          cy="38"
+          r={radius}
+          fill="none"
+          stroke={color}
+          strokeWidth="5"
+          strokeLinecap="round"
+          strokeDasharray={circumference}
+          strokeDashoffset={circumference * (1 - amount)}
+          transform="rotate(-90 38 38)"
+        />
+        <text x="38" y="42" textAnchor="middle" fill="#FFFFFF" fontSize="15" fontWeight="600">
+          {value == null ? '—' : Math.round(value)}
+        </text>
+      </svg>
+      <span className="micro">{label}</span>
+    </div>
+  );
+}
+
+function Sparkline() {
+  const [samples, setSamples] = useState<number[]>([]);
+
+  useEffect(() => {
+    const seed = window.setTimeout(() => {
+      const current = useRobotStore.getState().latencyMs;
+      if (current != null) setSamples([current, current]);
+    }, 0);
+    const unsubscribe = useRobotStore.subscribe((state, previous) => {
+      if (state.latencyMs == null || state.latencyMs === previous.latencyMs) return;
+      setSamples((history) => [...history, state.latencyMs as number].slice(-28));
+    });
+    return () => {
+      window.clearTimeout(seed);
+      unsubscribe();
+    };
+  }, []);
+
+  const width = 280;
+  const height = 36;
+  const points = samples.length > 1 ? samples : samples.length === 1 ? [samples[0], samples[0]] : [0, 0];
+  const max = Math.max(20, ...points);
+  const line = points
+    .map((sample, index) => {
+      const x = (index / (points.length - 1)) * width;
+      const y = height - (sample / max) * (height - 4) - 2;
+      return `${x.toFixed(1)},${y.toFixed(1)}`;
+    })
+    .join(' ');
+
+  return (
+    <svg viewBox={`0 0 ${width} ${height}`} className="mt-3 h-9 w-full" aria-hidden>
+      <polyline fill="none" stroke="#FFFFFF" strokeWidth="1.5" points={line} />
+    </svg>
+  );
+}
 
 export function TelemetryStrip() {
   const cpu = useRobotStore((state) => state.cpuUsage);
@@ -8,27 +74,20 @@ export function TelemetryStrip() {
   const uptime = useRobotStore((state) => state.uptime);
   const hasTelemetry = useRobotStore((state) => state.lastTelemetryAt != null);
   const stale = useRobotStore((state) => state.telemetryStale);
-  const hot = hasTelemetry && temperature > 70;
-
-  const cells = [
-    { label: 'CPU', value: hasTelemetry ? `${Math.round(cpu)}%` : '—', fill: hasTelemetry ? cpu / 100 : 0, color: 'bg-[#22d3ee]' },
-    { label: 'RAM', value: hasTelemetry ? `${Math.round(ram)}%` : '—', fill: hasTelemetry ? ram / 100 : 0, color: 'bg-[#10b981]' },
-    { label: 'Temp', value: hasTelemetry ? `${Math.round(temperature)}°` : '—', fill: hasTelemetry ? Math.min(1, temperature / 100) : 0, color: hot ? 'bg-[#ff2e4c]' : 'bg-[#f59e0b]', warn: hot },
-    { label: 'Uptime', value: hasTelemetry ? uptime : '—', fill: hasTelemetry ? 1 : 0, color: 'bg-white/70' },
-  ];
 
   return (
-    <section data-testid="telemetry-strip" className="panel grid grid-cols-4 overflow-hidden rounded-2xl">
-      {cells.map((cell, index) => (
-        <div key={cell.label} className={cn('px-2 py-2.5 text-center', index > 0 && 'border-l border-white/[0.07]')}>
-          <div className="micro">{cell.label}</div>
-          <div className={cn('num mt-1 text-sm font-semibold', cell.warn ? 'text-[#ff2e4c]' : 'text-white')}>{cell.value}</div>
-          <div className="mx-auto mt-1.5 h-0.5 w-10 overflow-hidden rounded-full bg-white/10">
-            <div className={cn('h-full w-full origin-left', cell.color)} style={{ transform: `scaleX(${Math.max(0, Math.min(1, cell.fill))})` }} />
-          </div>
-        </div>
-      ))}
-      {stale ? <div className="col-span-4 border-t border-white/[0.07] py-1 text-center text-[10px] tracking-[0.12em] text-amber-300">HELD</div> : null}
+    <section data-testid="telemetry-strip" className="rounded-[22px] bg-[#141416] px-4 py-4">
+      <div className="grid grid-cols-3">
+        <Ring value={hasTelemetry ? cpu : null} color="#38BDF8" label="CPU" />
+        <Ring value={hasTelemetry ? ram : null} color="#4ADE80" label="RAM" />
+        <Ring value={hasTelemetry ? temperature : null} color={hasTelemetry && temperature > 70 ? '#EF4444' : '#FB923C'} label="Temp" />
+      </div>
+      <div className="mt-4 flex items-baseline justify-between">
+        <span className="micro">Uptime</span>
+        <span className="num text-sm font-semibold">{hasTelemetry ? uptime : '—'}</span>
+      </div>
+      <Sparkline />
+      {stale ? <p className="micro mt-2 text-center">Held</p> : null}
     </section>
   );
 }

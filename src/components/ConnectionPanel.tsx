@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Plus, Radio } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { toast } from 'sonner';
 import { endpointLabel, formatLatency, validateVideoUrl, validateWsUrl } from '@/lib/connection';
 import { catalog, endpointTone } from '@/lib/endpoints';
@@ -76,22 +76,21 @@ export function ConnectionPanel({ showRobot = false }: { showRobot?: boolean }) 
                 else toast.message('Switching link', { id: 'endpoint', description: endpoint.name });
               }}
               className={cn(
-                'flex w-full items-center gap-3 rounded-2xl px-3 py-3 text-left transition-[transform,opacity] duration-150 active:scale-[0.99]',
-                status.tone === 'live' ? 'live-surface' : 'panel',
+                'flex w-full items-center gap-3 rounded-2xl border px-3 py-3 text-left transition-[transform,opacity] duration-150 active:scale-[0.99]',
+                status.tone === 'live' ? 'border-white bg-[#141416]' : 'border-[#222226] bg-[#141416]',
               )}
             >
-              <span className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-black/30">
-                {status.tone === 'live' ? <span className="beacon absolute h-8 w-8 rounded-full border border-[#10b981]/50" /> : null}
-                <Radio className={cn('relative h-5 w-5', status.tone === 'live' ? 'text-[#10b981]' : 'text-zinc-500')} />
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#1E1E22]">
+                <span className={cn('h-2 w-2 rounded-full', status.tone === 'live' ? 'bg-[#22C55E]' : 'bg-[#3A3A3C]')} />
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[15px] font-medium">{endpoint.name}</span>
                 <span
                   className={cn(
                     'mt-0.5 block text-[13px]',
-                    status.tone === 'live' && 'text-live',
-                    status.tone === 'busy' && 'text-warning',
-                    status.tone === 'idle' && 'text-muted-foreground',
+                    status.tone === 'live' && 'text-white',
+                    status.tone === 'busy' && 'text-[#FB923C]',
+                    status.tone === 'idle' && 'text-[#8E8E93]',
                   )}
                 >
                   {status.label}
@@ -160,11 +159,8 @@ export function ConnectionPanel({ showRobot = false }: { showRobot?: boolean }) 
           rediscover();
           toast.message('Searching for the Pi', { id: 'rediscover' });
         }}
-        className="relative h-11 overflow-hidden rounded-full bg-[#f4f1ea] text-[15px] font-semibold text-[#14120e] transition-[transform,opacity] duration-150 active:scale-[0.99]"
+        className="h-12 rounded-full bg-white text-[15px] font-semibold text-black transition-[transform,opacity] duration-150 active:scale-[0.98]"
       >
-        {(phase === 'discovering' || phase === 'connecting') ? (
-          <span className="radar-sweep pointer-events-none absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 rounded-full border-2 border-transparent border-t-[#10b981]" />
-        ) : null}
         Reconnect / Rediscover Pi
       </button>
       {linkError ? <p className="text-center text-[13px] text-warning">{linkError}</p> : null}

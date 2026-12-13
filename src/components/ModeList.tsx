@@ -18,10 +18,10 @@ export function ModeList() {
   const linked = useRobotStore((state) => state.phase === 'connected');
 
   return (
-    <section data-testid="mode-list" className="panel rounded-2xl p-3">
+    <section data-testid="mode-list" className="rounded-[22px] bg-[#141416] p-3">
       <div className="mb-2 flex items-center justify-between px-0.5">
         <h2 className="micro">Operation mode</h2>
-        {!linked ? <span className="text-[10px] tracking-[0.12em] text-amber-300">LINK REQUIRED</span> : null}
+        {!linked ? <span className="text-[11px] tracking-[0.1em] text-[#FB923C]">LINK REQUIRED</span> : null}
       </div>
       <div role="radiogroup" aria-label="Operation mode" className="grid grid-cols-2 gap-2">
         {MODES.map((item) => {
@@ -40,15 +40,15 @@ export function ModeList() {
                 });
               }}
               className={cn(
-                'relative flex items-center gap-2 overflow-hidden rounded-xl px-2.5 py-2.5 text-left',
-                active ? 'text-white' : 'raised',
+                'relative flex items-center gap-2 overflow-hidden rounded-2xl px-3 py-3 text-left',
+                active ? 'text-black' : 'bg-[#1E1E22] text-white',
               )}
             >
-              {active ? <SlidePill id="mode-glow" className="live-surface rounded-xl" /> : null}
-              <Icon className={cn('relative h-4 w-4 shrink-0', active ? 'text-[#10b981]' : 'text-zinc-400')} />
+              {active ? <SlidePill id="mode-glow" className="rounded-2xl bg-white" /> : null}
+              <Icon className="relative h-4 w-4 shrink-0" />
               <span className="relative min-w-0">
-                <span className="block truncate text-[13px] font-medium text-white">{item.mode}</span>
-                <span className="block truncate text-[10px] text-zinc-400">{item.hint}</span>
+                <span className="block truncate text-[13px] font-medium">{item.mode}</span>
+                <span className={cn('block truncate text-[10px]', active ? 'text-black/60' : 'text-[#8E8E93]')}>{item.hint}</span>
               </span>
             </Press>
           );

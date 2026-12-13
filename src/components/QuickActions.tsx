@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import { sendUserCommand } from '@/lib/feedback';
 import { cn } from '@/lib/utils';
 import { useRobotStore } from '@/store/useRobotStore';
+import { Press } from '@/components/motion-ui';
 
 export function QuickActions() {
   const enabled = useRobotStore((state) => state.phase === 'connected' && !state.emergencyStop);
@@ -52,20 +53,25 @@ export function QuickActions() {
   ];
 
   return (
-    <div data-testid="quick-actions" className="grid grid-cols-4 gap-2">
+    <div data-testid="quick-actions" className="grid grid-cols-4">
       {items.map((item) => {
         const Icon = item.icon;
         return (
-          <button
-            key={item.id}
-            type="button"
-            disabled={item.disabled}
-            onClick={item.onClick}
-            className="raised flex h-11 items-center justify-center gap-1.5 rounded-xl text-[11px] font-medium text-zinc-200 transition-[transform,opacity] duration-150 active:scale-95 disabled:opacity-40"
-          >
-            <Icon className={cn('h-4 w-4', item.hot && 'text-[#10b981]')} />
-            {item.label}
-          </button>
+          <div key={item.id} className="flex flex-col items-center gap-2">
+            <Press
+              type="button"
+              disabled={item.disabled}
+              onClick={item.onClick}
+              aria-pressed={item.hot}
+              className={cn(
+                'flex h-14 w-14 items-center justify-center rounded-full disabled:opacity-40',
+                item.hot ? 'bg-white text-black' : 'bg-[#1E1E22] text-white',
+              )}
+            >
+              <Icon className="h-5 w-5" />
+            </Press>
+            <span className="text-[11px] text-[#8E8E93]">{item.label}</span>
+          </div>
         );
       })}
     </div>

@@ -19,13 +19,13 @@ export function BottomNav() {
           className={({ isActive }) =>
             cn(
               'relative flex flex-1 flex-col items-center justify-center gap-0.5 text-[10px] font-medium uppercase tracking-[0.14em]',
-              isActive ? 'text-white' : 'text-zinc-500',
+              isActive ? 'text-black' : 'text-[#8E8E93]',
             )
           }
         >
           {({ isActive }) => (
             <>
-              {isActive ? <SlidePill id="nav-active-pill" className="rounded-xl bg-white/10" /> : null}
+              {isActive ? <SlidePill id="nav-active-pill" className="rounded-full bg-white" /> : null}
               <item.icon className="relative h-4 w-4" />
               <span className="relative">{item.label}</span>
             </>

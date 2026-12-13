@@ -13,7 +13,7 @@ function PageBody() {
       key={location.pathname}
       initial={reduce ? false : { opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={reduce ? { duration: 0 } : { type: 'spring', stiffness: 360, damping: 30 }}
+      transition={reduce ? { duration: 0 } : { type: 'spring', stiffness: 420, damping: 32 }}
     >
       <Outlet />
     </m.div>
@@ -23,19 +23,17 @@ function PageBody() {
 export function Layout() {
   return (
     <LazyMotion features={domLayout} strict>
-      <div className="relative flex min-h-dvh flex-col bg-[#050608] text-foreground">
-        <div
-          className="pointer-events-none absolute inset-x-0 top-0 h-72"
-          style={{ background: 'radial-gradient(ellipse at 50% 0%, rgba(16,185,129,0.09), transparent 60%)' }}
-        />
+      <div className="relative flex min-h-dvh flex-col bg-black text-white">
         <TopBar />
-        <main className="mx-auto w-full max-w-6xl flex-1 px-3 py-3 sm:px-4">
+        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-4">
           <PageBody />
         </main>
-        <footer className="sticky bottom-0 z-30 border-t border-white/[0.08] bg-[#050608] pb-[env(safe-area-inset-bottom)]">
+        <footer className="sticky bottom-0 z-30 bg-black px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2">
           <EStopBanner />
-          <div className="mx-auto flex h-14 w-full max-w-6xl items-center gap-2 px-3">
-            <BottomNav />
+          <div className="mx-auto flex w-full max-w-6xl items-center gap-3">
+            <div className="flex h-14 min-w-0 flex-1 items-center rounded-full bg-[#1C1C1F] px-2">
+              <BottomNav />
+            </div>
             <EmergencyStop />
           </div>
         </footer>
