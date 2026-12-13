@@ -3,7 +3,9 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, m } from 'motion/react';
 import { Bluetooth, Eye, EyeOff, Gamepad2, LocateFixed, Lock, Navigation, Pause, RefreshCw, Route, Settings as SettingsIcon, Unlock, X } from 'lucide-react';
 import { toast } from 'sonner';
+import { ArborRover3D } from '@/components/ArborRover3D';
 import { STREAM_STALL_MS, formatLatency, phaseLabel, streamRetryDelay } from '@/lib/connection';
+import { preferredStage, type StageMode } from '@/lib/roverModel';
 import { speedPreset } from '@/lib/drive';
 import { sendUserCommand } from '@/lib/feedback';
 import { cn } from '@/lib/utils';
@@ -34,6 +36,34 @@ function tone(cm: number, has: boolean) {
   return 'bg-[#30D158]';
 }
 
+function StageToggle({ stage, onChange }: { stage: StageMode; onChange: (mode: StageMode) => void }) {
+  const items: { id: StageMode; label: string; short: string }[] = [
+    { id: 'model', label: '3D ARBOR', short: '3D' },
+    { id: 'camera', label: 'Camera', short: 'Camera' },
+  ];
+  return (
+    <div className="pod pointer-events-auto absolute left-1/2 top-[7.15rem] z-40 flex h-9 -translate-x-1/2 items-center rounded-full p-0.5 lg:top-[4.35rem]">
+      {items.map((item) => {
+        const active = stage === item.id;
+        return (
+          <button
+            key={item.id}
+            type="button"
+            aria-label={item.label}
+            aria-pressed={active}
+            onClick={() => onChange(item.id)}
+            className={cn('relative h-8 rounded-full px-3 text-[12px] font-medium', active ? 'text-black' : 'text-[#C7C7CC]')}
+          >
+            {active ? <SlidePill id="stage-mode" className="rounded-full bg-white" /> : null}
+            <span className="relative sm:hidden">{item.short}</span>
+            <span className="relative hidden sm:inline">{item.label}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 function Stage() {
   const url = useRobotStore((state) => state.videoUrl);
   const nonce = useRobotStore((state) => state.streamNonce);
@@ -43,6 +73,8 @@ function Stage() {
   const bumpStream = useRobotStore((state) => state.bumpStream);
   const [attempt, setAttempt] = useState(0);
   const [live, setLive] = useState(false);
+  const [override, setOverride] = useState<StageMode | null>(null);
+  const stage = override ?? preferredStage(live, phase === 'offline');
   const horizon = `translate(-50%, calc(-50% + ${Math.max(-24, Math.min(24, pitch))}px)) rotate(${-roll}deg)`;
 
   useEffect(() => {
@@ -53,7 +85,8 @@ function Stage() {
   }, [url, live, attempt]);
 
   return (
-    <section data-testid="camera-feed" className="absolute inset-0 overflow-hidden bg-[#0B1018]">
+    <>
+    <section data-testid="camera-feed" className={cn('absolute inset-0 overflow-hidden bg-[#0B1018]', stage !== 'camera' && 'pointer-events-none invisible')}>
       <div className="absolute inset-0 bg-[linear-gradient(180deg,#0B1018_0%,#121923_46%,#0E141C_100%)]" />
       <svg className="absolute inset-x-0 bottom-0 h-1/2 w-full opacity-40" viewBox="0 0 400 200" preserveAspectRatio="none" aria-hidden>
         <path d="M200 0 L0 200 M200 0 L80 200 M200 0 L160 200 M200 0 L240 200 M200 0 L320 200 M200 0 L400 200" stroke="rgba(255,255,255,0.16)" fill="none" />
@@ -89,6 +122,7 @@ function Stage() {
       <div className="pointer-events-none absolute left-1/2 top-1/2 w-44" style={{ transform: horizon }}>
         <div className="h-px w-full bg-white/[0.18]" />
       </div>
+      <span className="sr-only">{live ? 'LIVE' : 'STANDBY'}</span>
       {!live ? (
         <div className="absolute left-1/2 top-[36%] z-10 flex -translate-x-1/2 flex-col items-center gap-3">
           <div className="pod flex items-center gap-2 rounded-full px-4 py-2 text-sm text-[#C7C7CC]">
@@ -101,6 +135,13 @@ function Stage() {
         </div>
       ) : null}
     </section>
+    <div className={cn('absolute inset-0 bg-[linear-gradient(180deg,#0B1018_0%,#121923_42%,#0E141C_100%)]', stage !== 'model' && 'pointer-events-none invisible')} data-testid="rover-stage" data-stage={stage}>
+      <ArborRover3D active={stage === 'model'} />
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-[linear-gradient(to_bottom,rgba(0,0,0,0.45),transparent)]" />
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-[linear-gradient(to_top,rgba(0,0,0,0.55),transparent)]" />
+    </div>
+    <StageToggle stage={stage} onChange={setOverride} />
+    </>
   );
 }
 
@@ -378,7 +419,7 @@ function Pip() {
       animate={{ opacity: 1, y: 0 }}
       transition={ENTER}
       className={cn(
-        'pod absolute right-3 top-[7.25rem] z-20 lg:bottom-5 lg:right-5 lg:top-auto lg:w-[250px] lg:rounded-[22px] lg:p-2',
+        'pod absolute right-3 top-[10.25rem] z-20 lg:bottom-5 lg:right-5 lg:top-auto lg:w-[250px] lg:rounded-[22px] lg:p-2',
         open ? 'w-[210px] rounded-[22px] p-2' : 'rounded-full px-3 py-2',
       )}
     >
