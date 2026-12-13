@@ -17,12 +17,12 @@ export function BottomNav() {
           end={item.to === '/'}
           className={({ isActive }) =>
             cn(
-              'flex flex-1 flex-col items-center gap-1 py-1 text-[11px] font-medium',
+              'flex flex-1 flex-col items-center justify-center gap-0.5 text-[10px] font-medium uppercase tracking-[0.12em]',
               isActive ? 'text-foreground' : 'text-muted-foreground',
             )
           }
         >
-          <item.icon className="h-5 w-5" />
+          <item.icon className="h-4 w-4" />
           {item.label}
         </NavLink>
       ))}

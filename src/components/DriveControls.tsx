@@ -17,11 +17,11 @@ export function DriveControls() {
   const [scheme, setScheme] = useState<Scheme>('analog');
 
   return (
-    <section className="rounded-2xl border border-white/10 bg-card px-4 py-4">
-      <div className="mb-4 flex items-center justify-between gap-3">
-        <h2 className="text-sm font-medium">{mode === 'Manual' ? 'Drive' : mode}</h2>
+    <section className="panel rounded-2xl px-3 py-3">
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <h2 className="micro">{mode === 'Manual' ? 'Drive' : mode}</h2>
         {mode === 'Manual' ? (
-          <div role="radiogroup" aria-label="Drive scheme" className="grid grid-cols-3 rounded-xl bg-background p-1">
+          <div role="radiogroup" aria-label="Drive scheme" className="grid grid-cols-3 rounded-full bg-[#090a0d] p-0.5">
             {SCHEMES.map((item) => (
               <button
                 key={item.id}
@@ -30,8 +30,8 @@ export function DriveControls() {
                 aria-checked={scheme === item.id}
                 onClick={() => setScheme(item.id)}
                 className={cn(
-                  'rounded-lg px-3 py-1.5 text-xs font-medium transition-[transform,opacity] duration-150',
-                  scheme === item.id ? 'bg-[#2A2D31] text-foreground' : 'text-muted-foreground',
+                  'rounded-full px-2.5 py-1 text-[10px] font-medium tracking-wide transition-[transform,opacity] duration-150',
+                  scheme === item.id ? 'bg-[#181b22] text-white' : 'text-zinc-500',
                 )}
               >
                 {item.label}
@@ -43,9 +43,7 @@ export function DriveControls() {
       {mode === 'Manual' ? (
         scheme === 'dpad' ? <DPad /> : <Joystick gain={scheme === 'fine' ? 0.35 : 1} />
       ) : (
-        <p className="py-8 text-center text-sm text-muted-foreground">
-          Manual drive is locked while {mode} is active.
-        </p>
+        <p className="py-10 text-center text-sm text-zinc-400">Manual drive is locked while {mode} is active.</p>
       )}
     </section>
   );

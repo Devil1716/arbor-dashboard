@@ -52,7 +52,7 @@ export function QuickActions() {
   ];
 
   return (
-    <div data-testid="quick-actions" className="grid grid-cols-4 gap-2 sm:max-w-md">
+    <div data-testid="quick-actions" className="grid grid-cols-4 gap-2">
       {items.map((item) => {
         const Icon = item.icon;
         return (
@@ -61,10 +61,10 @@ export function QuickActions() {
             type="button"
             disabled={item.disabled}
             onClick={item.onClick}
-            className="flex aspect-square flex-col items-center justify-center gap-1.5 rounded-2xl border border-white/10 bg-card text-foreground transition-[transform,opacity] duration-150 active:scale-95 disabled:opacity-40"
+            className="raised flex h-11 items-center justify-center gap-1.5 rounded-xl text-[11px] font-medium text-zinc-200 transition-[transform,opacity] duration-150 active:scale-95 disabled:opacity-40"
           >
-            <Icon className={cn('h-6 w-6', item.hot && 'text-live')} />
-            <span className="text-[11px] text-muted-foreground">{item.label}</span>
+            <Icon className={cn('h-4 w-4', item.hot && 'text-[#10b981]')} />
+            {item.label}
           </button>
         );
       })}

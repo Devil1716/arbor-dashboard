@@ -55,8 +55,8 @@ export function ConnectionPanel({ showRobot = false }: { showRobot?: boolean }) 
   return (
     <div data-testid="endpoint-list" className="flex flex-col gap-3">
       <div>
-        <h2 className="text-[15px] font-medium">Pi link</h2>
-        <p className="mt-1 text-[13px] text-muted-foreground">
+        <h2 className="micro">Robot endpoints</h2>
+        <p className="mt-1 text-[13px] text-zinc-400">
           {phase === 'reconnecting' && attempt > 0 ? `Retry ${attempt}. ` : null}
           Last good host is tried first. Discovery reuses the socket that answers.
         </p>
@@ -75,7 +75,12 @@ export function ConnectionPanel({ showRobot = false }: { showRobot?: boolean }) 
                 if (!result.ok) toast.error(result.error);
                 else toast.message('Switching link', { id: 'endpoint', description: endpoint.name });
               }}
-              className="flex w-full items-center gap-3 rounded-2xl border border-white/10 bg-card px-3 py-3 text-left transition-[transform,opacity] duration-150 active:scale-[0.99]"
+              className={cn(
+                'flex w-full items-center gap-3 rounded-2xl px-3 py-3 text-left transition-[transform,opacity] duration-150 active:scale-[0.99]',
+                status.tone === 'live'
+                  ? 'border border-[#10b981]/55 bg-[#10b981]/10'
+                  : 'panel',
+              )}
             >
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-background">
                 <Radio className={cn('h-5 w-5', status.tone === 'live' ? 'text-live' : 'text-muted-foreground')} />
@@ -156,15 +161,16 @@ export function ConnectionPanel({ showRobot = false }: { showRobot?: boolean }) 
           rediscover();
           toast.message('Searching for the Pi', { id: 'rediscover' });
         }}
-        className="h-12 rounded-2xl bg-[#F3F1EC] text-[15px] font-medium text-[#14120E] transition-[transform,opacity] duration-150 active:scale-[0.99]"
+        className="h-11 rounded-full bg-[#f4f1ea] text-[15px] font-semibold text-[#14120e] transition-[transform,opacity] duration-150 active:scale-[0.99]"
       >
         Reconnect / Rediscover Pi
       </button>
       {linkError ? <p className="text-center text-[13px] text-warning">{linkError}</p> : null}
 
-      {showRobot ? <div className="rounded-2xl border border-white/10 bg-card px-4 py-4">
+      {showRobot ? <div className="panel rounded-2xl px-4 py-4">
+        <p className="micro mb-3">Follow behavior</p>
         <div className="flex items-center justify-between">
-          <h3 className="text-sm text-muted-foreground">Follow distance</h3>
+          <h3 className="text-sm text-zinc-300">Follow distance</h3>
           <span className="num text-sm">{followDistance.toFixed(1)} m</span>
         </div>
         <div className="mt-3 flex items-center justify-between">

@@ -23,14 +23,14 @@ function PageBody() {
 export function Layout() {
   return (
     <LazyMotion features={domAnimation} strict>
-      <div className="flex min-h-dvh flex-col bg-background text-foreground">
+      <div className="flex min-h-dvh flex-col bg-[#090a0d] text-foreground">
         <TopBar />
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-4">
+        <main className="mx-auto w-full max-w-6xl flex-1 px-3 py-3 sm:px-4">
           <PageBody />
         </main>
-        <footer className="sticky bottom-0 z-30 border-t border-white/10 bg-background pb-[env(safe-area-inset-bottom)]">
+        <footer className="sticky bottom-0 z-30 border-t border-white/[0.07] bg-[#090a0d] pb-[env(safe-area-inset-bottom)]">
           <EStopBanner />
-          <div className="mx-auto flex w-full max-w-6xl items-center gap-3 px-4 py-2">
+          <div className="mx-auto flex h-14 w-full max-w-6xl items-center gap-2 px-3">
             <BottomNav />
             <EmergencyStop />
           </div>

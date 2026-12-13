@@ -46,7 +46,7 @@ export default function MapPanel() {
       <CircleMarker
         center={[lat, lng]}
         radius={7}
-        pathOptions={{ color: '#3DDC84', fillColor: '#3DDC84', fillOpacity: 0.95, weight: 1 }}
+        pathOptions={{ color: '#10b981', fillColor: '#10b981', fillOpacity: 0.2, weight: 1 }}
       />
       {phoneLat != null && phoneLng != null ? (
         <CircleMarker

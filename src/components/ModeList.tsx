@@ -3,27 +3,26 @@ import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import { useRobotStore, type RobotMode } from '@/store/useRobotStore';
 
-const MODES: { mode: RobotMode; icon: LucideIcon }[] = [
-  { mode: 'Manual', icon: Gamepad2 },
-  { mode: 'Autonomous', icon: Route },
-  { mode: 'GPS Follow', icon: Navigation },
-  { mode: 'BLE Follow', icon: Bluetooth },
-  { mode: 'Human Tracking', icon: User },
+const MODES: { mode: RobotMode; hint: string; icon: LucideIcon }[] = [
+  { mode: 'Manual', hint: 'Direct stick', icon: Gamepad2 },
+  { mode: 'Autonomous', hint: 'Waypoint', icon: Route },
+  { mode: 'GPS Follow', hint: 'Phone fix', icon: Navigation },
+  { mode: 'BLE Follow', hint: 'Beacon', icon: Bluetooth },
+  { mode: 'Human Tracking', hint: 'Vision', icon: User },
 ];
 
 export function ModeList() {
   const mode = useRobotStore((state) => state.mode);
   const setMode = useRobotStore((state) => state.setMode);
-  const phase = useRobotStore((state) => state.phase);
-  const linked = phase === 'connected';
+  const linked = useRobotStore((state) => state.phase === 'connected');
 
   return (
-    <section data-testid="mode-list">
-      <div className="mb-2 flex items-baseline justify-between px-1">
-        <h2 className="text-sm text-muted-foreground">Operation mode</h2>
-        {!linked ? <span className="text-xs text-warning">Link required</span> : null}
+    <section data-testid="mode-list" className="panel rounded-2xl p-3">
+      <div className="mb-2 flex items-center justify-between px-0.5">
+        <h2 className="micro">Operation mode</h2>
+        {!linked ? <span className="text-[10px] tracking-[0.12em] text-amber-300">LINK REQUIRED</span> : null}
       </div>
-      <div role="radiogroup" aria-label="Operation mode" className="flex flex-col gap-2">
+      <div role="radiogroup" aria-label="Operation mode" className="grid grid-cols-2 gap-2">
         {MODES.map((item) => {
           const active = mode === item.mode;
           const Icon = item.icon;
@@ -40,12 +39,17 @@ export function ModeList() {
                 });
               }}
               className={cn(
-                'flex w-full items-center gap-3 rounded-xl px-4 py-3.5 text-left transition-[transform,opacity] duration-150 active:scale-[0.99]',
-                active ? 'bg-primary text-white' : 'border border-white/10 bg-card text-foreground',
+                'flex items-center gap-2 rounded-xl px-2.5 py-2.5 text-left transition-[transform,opacity] duration-150 active:scale-[0.98]',
+                active
+                  ? 'border border-[#10b981]/55 bg-[#10b981]/12'
+                  : 'raised',
               )}
             >
-              <Icon className="h-5 w-5" />
-              <span className="text-[15px] font-medium">{item.mode}</span>
+              <Icon className={cn('h-4 w-4 shrink-0', active ? 'text-[#10b981]' : 'text-zinc-400')} />
+              <span className="min-w-0">
+                <span className="block truncate text-[13px] font-medium text-white">{item.mode}</span>
+                <span className="block truncate text-[10px] text-zinc-400">{item.hint}</span>
+              </span>
             </button>
           );
         })}

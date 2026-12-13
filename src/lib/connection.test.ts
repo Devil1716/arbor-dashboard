@@ -184,9 +184,9 @@ describe('drive mix', () => {
     expect(dpadVector('up', 100)).toEqual({ left: 200, right: 200 });
     expect(dpadVector('left', 100)).toEqual({ left: 50, right: 200 });
     expect(dpadVector('down', 50)).toEqual({ left: -100, right: -100 });
-    expect(speedPreset(25)).toBe('Slow');
+    expect(speedPreset(25)).toBe('Crawl');
     expect(speedPreset(55)).toBe('Cruise');
-    expect(speedPreset(90)).toBe('Fast');
+    expect(speedPreset(90)).toBe('Sport');
   });
 });
 

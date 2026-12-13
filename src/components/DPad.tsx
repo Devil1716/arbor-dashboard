@@ -58,7 +58,7 @@ export function DPad() {
       aria-label={label}
       disabled={!enabled}
       className={cn(
-        'flex h-16 w-16 touch-none items-center justify-center rounded-2xl border border-white/10 bg-card transition-[transform,opacity] duration-150 active:scale-95 disabled:opacity-40',
+        'raised flex h-16 w-16 touch-none items-center justify-center rounded-2xl transition-[transform,opacity] duration-150 active:scale-95 disabled:opacity-40',
       )}
       onPointerDown={(event) => {
         event.preventDefault();

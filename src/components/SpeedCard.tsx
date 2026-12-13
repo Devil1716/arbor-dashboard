@@ -1,80 +1,75 @@
 import { Minus, Plus } from 'lucide-react';
 import { speedPreset } from '@/lib/drive';
+import { cn } from '@/lib/utils';
 import { useRobotStore } from '@/store/useRobotStore';
+import { Slider } from '@/components/ui/slider';
 
-function Metric({ label, value, unit }: { label: string; value: string; unit?: string }) {
-  return (
-    <span>
-      <span className="num text-foreground">{value}</span>
-      {unit ? <span>{unit}</span> : null} {label}
-    </span>
-  );
-}
+const PRESETS = [
+  { id: 'Crawl', value: 35 },
+  { id: 'Cruise', value: 70 },
+  { id: 'Sport', value: 100 },
+] as const;
 
 export function SpeedCard() {
   const maxSpeed = useRobotStore((state) => state.maxSpeed);
   const setMaxSpeed = useRobotStore((state) => state.setMaxSpeed);
-  const cpu = useRobotStore((state) => state.cpuUsage);
-  const ram = useRobotStore((state) => state.ramUsage);
-  const temperature = useRobotStore((state) => state.temperature);
-  const uptime = useRobotStore((state) => state.uptime);
-  const stale = useRobotStore((state) => state.telemetryStale);
-  const hasTelemetry = useRobotStore((state) => state.lastTelemetryAt != null);
-  const hot = temperature > 70;
-
-  const step = (delta: number) => setMaxSpeed(maxSpeed + delta);
+  const preset = speedPreset(maxSpeed);
 
   return (
-    <section data-testid="speed-card" className="rounded-2xl border border-white/10 bg-card px-4 py-4">
+    <section data-testid="speed-card" className="panel rounded-2xl px-3.5 py-3.5">
       <div className="flex items-center justify-between">
-        <h2 className="text-sm text-muted-foreground">Speed limit</h2>
-        <span className="text-xs text-muted-foreground">{speedPreset(maxSpeed)}</span>
+        <h2 className="micro">Speed limit</h2>
+        <span className="text-[11px] text-[#10b981]">{preset}</span>
       </div>
-      <div className="mt-4 h-1 overflow-hidden rounded-full bg-white/10">
-        <div
-          className="h-full w-full origin-left bg-foreground/80"
-          style={{ transform: `scaleX(${maxSpeed / 100})` }}
+      <div className="mt-3">
+        <Slider
+          min={10}
+          max={100}
+          step={1}
+          value={[maxSpeed]}
+          onValueChange={(value) => {
+            const next = value[0];
+            if (next != null) setMaxSpeed(next);
+          }}
+          aria-label="Speed limit"
         />
       </div>
-      <p className="mt-3 text-[13px] leading-5 text-muted-foreground">
-        {hasTelemetry ? (
-          <>
-            {stale ? <span className="text-warning">Held · </span> : null}
-            <Metric label="CPU" value={String(Math.round(cpu))} unit="%" />
-            <span> · </span>
-            <Metric label="RAM" value={String(Math.round(ram))} unit="%" />
-            <span> · </span>
-            <span className={hot ? 'text-destructive' : undefined}>
-              <span className="num text-foreground">{Math.round(temperature)}</span>°
-            </span>
-            <span> · </span>
-            <span className="num text-foreground">{uptime}</span>
-          </>
-        ) : (
-          'Waiting for telemetry'
-        )}
-      </p>
-      <div className="mt-4 flex items-center justify-between">
+      <div className="mt-3 flex items-center justify-between">
         <button
           type="button"
           aria-label="Decrease speed"
-          onClick={() => step(-5)}
-          className="flex h-11 w-11 items-center justify-center rounded-full border border-white/10 bg-background transition-[transform,opacity] duration-150 active:scale-95"
+          onClick={() => setMaxSpeed(maxSpeed - 5)}
+          className="raised flex h-9 w-9 items-center justify-center rounded-full transition-[transform,opacity] duration-150 active:scale-95"
         >
-          <Minus className="h-5 w-5" />
+          <Minus className="h-4 w-4" />
         </button>
-        <div className="text-center">
-          <div className="num text-[40px] font-medium leading-none tracking-tight">{maxSpeed}</div>
-          <div className="mt-1 text-xs text-muted-foreground">percent</div>
-        </div>
+        <div className="num text-[28px] font-semibold leading-none tracking-tight">{maxSpeed}%</div>
         <button
           type="button"
           aria-label="Increase speed"
-          onClick={() => step(5)}
-          className="flex h-11 w-11 items-center justify-center rounded-full border border-white/10 bg-background transition-[transform,opacity] duration-150 active:scale-95"
+          onClick={() => setMaxSpeed(maxSpeed + 5)}
+          className="raised flex h-9 w-9 items-center justify-center rounded-full transition-[transform,opacity] duration-150 active:scale-95"
         >
-          <Plus className="h-5 w-5" />
+          <Plus className="h-4 w-4" />
         </button>
+      </div>
+      <div className="mt-3 grid grid-cols-3 gap-1.5">
+        {PRESETS.map((item) => {
+          const active = maxSpeed === item.value;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => setMaxSpeed(item.value)}
+              className={cn(
+                'rounded-full px-1 py-1.5 text-[10px] font-medium tracking-wide transition-[transform,opacity] duration-150 active:scale-95',
+                active ? 'border border-[#10b981]/55 bg-[#10b981]/12 text-white' : 'raised text-zinc-400',
+              )}
+            >
+              {item.id} {item.value}%
+            </button>
+          );
+        })}
       </div>
     </section>
   );

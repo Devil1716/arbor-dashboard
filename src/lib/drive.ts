@@ -45,8 +45,8 @@ export function dpadVector(dir: DpadDirection, speedPercent: number): WheelComma
   }
 }
 
-export function speedPreset(percent: number): 'Slow' | 'Cruise' | 'Fast' {
-  if (percent <= 35) return 'Slow';
-  if (percent >= 76) return 'Fast';
+export function speedPreset(percent: number): 'Crawl' | 'Cruise' | 'Sport' {
+  if (percent <= 45) return 'Crawl';
+  if (percent >= 85) return 'Sport';
   return 'Cruise';
 }

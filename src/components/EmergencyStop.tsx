@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { cn } from '@/lib/utils';
 import { AlertOctagon } from 'lucide-react';
 import { toast } from 'sonner';
 import { isTypingTarget } from '@/lib/dom';
@@ -72,10 +73,13 @@ export function EmergencyStop() {
       aria-label="Emergency stop"
       aria-pressed={latched}
       onClick={trigger}
-      className="flex h-[4.25rem] w-[4.25rem] shrink-0 flex-col items-center justify-center rounded-full bg-[#D71920] text-white transition-[transform,opacity] duration-150 active:scale-95"
+      className={cn(
+        'inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-red-600 px-4 text-sm font-semibold text-white transition-[transform,opacity] duration-150 active:scale-95',
+        latched && 'bg-red-700',
+      )}
     >
-      <AlertOctagon className="h-6 w-6" />
-      <span className="mt-0.5 text-[9px] font-semibold tracking-[0.16em]">STOP</span>
+      <AlertOctagon className="h-4 w-4" />
+      E-STOP
     </button>
   );
 }

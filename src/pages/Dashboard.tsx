@@ -5,29 +5,32 @@ import { PositionCard } from '@/components/PositionCard';
 import { QuickActions } from '@/components/QuickActions';
 import { SensorPanel } from '@/components/SensorPanel';
 import { SpeedCard } from '@/components/SpeedCard';
+import { TelemetryStrip } from '@/components/TelemetryStrip';
 
 export function Dashboard() {
   return (
-    <div data-testid="dashboard" className="grid gap-3 lg:grid-cols-12">
-      <div className="lg:col-span-7 lg:col-start-1 lg:row-start-1">
+    <div data-testid="dashboard" className="flex flex-col gap-3 lg:grid lg:grid-cols-12 lg:items-start lg:gap-4">
+      <div className="flex flex-col gap-3 lg:col-span-7">
         <CameraFeed />
-      </div>
-      <div className="lg:col-span-7 lg:col-start-1 lg:row-start-2">
         <QuickActions />
+        <div className="flex flex-col gap-3 lg:grid lg:grid-cols-5 lg:items-start">
+          <div className="lg:col-span-3">
+            <DriveControls />
+          </div>
+          <div className="order-last lg:order-none lg:col-span-2">
+            <SpeedCard />
+          </div>
+          <div className="lg:hidden">
+            <TelemetryStrip />
+          </div>
+        </div>
       </div>
-      <div className="lg:col-span-5 lg:col-start-8 lg:row-start-1 lg:row-span-2 lg:self-start">
-        <SpeedCard />
-      </div>
-      <div className="lg:col-span-7 lg:col-start-1 lg:row-start-3">
+      <div className="flex flex-col gap-3 lg:col-span-5">
+        <div className="hidden lg:block">
+          <TelemetryStrip />
+        </div>
         <ModeList />
-      </div>
-      <div className="lg:col-span-7 lg:col-start-1 lg:row-start-4">
-        <DriveControls />
-      </div>
-      <div className="lg:col-span-5 lg:col-start-8 lg:row-start-3">
         <SensorPanel />
-      </div>
-      <div className="lg:col-span-5 lg:col-start-8 lg:row-start-4">
         <PositionCard />
       </div>
     </div>
