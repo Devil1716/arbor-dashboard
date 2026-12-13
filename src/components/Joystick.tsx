@@ -27,7 +27,7 @@ export function Joystick({ gain = 1 }: { gain?: number }) {
 
   const note = (nx: number, ny: number) => {
     const readout = readoutRef.current;
-    if (readout) readout.textContent = `THROTTLE ${(ny).toFixed(2)}  ·  STEER ${(nx).toFixed(2)}`;
+    if (readout) readout.textContent = `THR ${ny.toFixed(2)} · STR ${nx.toFixed(2)}`;
     if (throttleRef.current) throttleRef.current.style.transform = `scaleX(${Math.min(1, Math.abs(ny))})`;
     if (steerRef.current) steerRef.current.style.transform = `scaleX(${Math.min(1, Math.abs(nx))})`;
   };
@@ -162,7 +162,7 @@ export function Joystick({ gain = 1 }: { gain?: number }) {
         </svg>
         <div
           ref={stickRef}
-          className="stick-snap absolute left-1/2 top-1/2 h-14 w-14 rounded-full border border-white/20 bg-[#2C2C2E]"
+          className="stick-snap absolute left-1/2 top-1/2 h-14 w-14 rounded-full border border-white/35 bg-[#2C313A]"
           style={{ transform: 'translate3d(-28px, -28px, 0)' }}
         >
           <div className="absolute inset-2 rounded-full border border-white/15" />
@@ -176,20 +176,20 @@ export function Joystick({ gain = 1 }: { gain?: number }) {
       </div>
       <div className="mt-3 grid grid-cols-2 gap-2">
         <div>
-          <div className="micro mb-1">Throttle</div>
+          <div className="micro mb-1">Thr</div>
           <div className="h-1 overflow-hidden rounded-full bg-white/10">
             <div ref={throttleRef} className="h-full w-full origin-left bg-white" style={{ transform: 'scaleX(0)' }} />
           </div>
         </div>
         <div>
-          <div className="micro mb-1">Steer</div>
+          <div className="micro mb-1">Str</div>
           <div className="h-1 overflow-hidden rounded-full bg-white/10">
             <div ref={steerRef} className="h-full w-full origin-left bg-white" style={{ transform: 'scaleX(0)' }} />
           </div>
         </div>
       </div>
-      <p ref={readoutRef} className="num mt-2 text-center text-[10px] tracking-[0.14em] text-zinc-400">
-        THROTTLE 0.00  ·  STEER 0.00
+      <p ref={readoutRef} className="num mt-2 text-center text-[10px] text-zinc-400">
+        THR 0.00 · STR 0.00
       </p>
     </div>
   );

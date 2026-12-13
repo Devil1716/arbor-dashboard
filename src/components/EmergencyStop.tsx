@@ -32,7 +32,7 @@ export function EStopBanner() {
   );
 }
 
-export function EmergencyStop() {
+export function EmergencyStop({ hotkey = true }: { hotkey?: boolean }) {
   const latched = useRobotStore((state) => state.emergencyStop);
   const setEmergencyStop = useRobotStore((state) => state.setEmergencyStop);
 
@@ -49,6 +49,7 @@ export function EmergencyStop() {
   };
 
   useEffect(() => {
+    if (!hotkey) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== ' ' || event.repeat || isTypingTarget(event.target)) return;
       event.preventDefault();
@@ -64,7 +65,7 @@ export function EmergencyStop() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, []);
+  }, [hotkey]);
 
   return (
     <button
@@ -72,7 +73,7 @@ export function EmergencyStop() {
       aria-label="Emergency stop"
       aria-pressed={latched}
       onClick={trigger}
-      className="inline-flex h-12 shrink-0 items-center gap-1.5 rounded-full bg-[#FF453A] px-4 text-sm font-semibold text-white transition-[transform,opacity] duration-150 active:scale-95"
+      className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-[#FF453A] px-4 text-sm font-semibold text-white transition-[transform,background-color] duration-150 hover:bg-[#FF5B52] active:scale-95"
     >
       <AlertOctagon className="h-4 w-4" />
       E-STOP
