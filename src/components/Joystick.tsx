@@ -1,192 +1,196 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { Circle } from 'lucide-react';
+import { useEffect, useRef } from 'react';
+import { differentialDrive } from '@/lib/drive';
+import { isTypingTarget } from '@/lib/dom';
 import { wsService } from '@/lib/ws';
+import { useRobotStore } from '@/store/useRobotStore';
 
-export const Joystick: React.FC = () => {
+const MAX_TRAVEL = 68;
+
+export function Joystick({ gain = 1 }: { gain?: number }) {
+  const enabled = useRobotStore((state) => state.phase === 'connected' && !state.emergencyStop);
+  const maxSpeed = useRobotStore((state) => state.maxSpeed);
   const containerRef = useRef<HTMLDivElement>(null);
-  
-  // Physical offset of the thumbstick in pixels
-  const [stickPos, setStickPos] = useState({ x: 0, y: 0 });
-  const [isDragging, setIsDragging] = useState(false);
-  
-  const STICK_RADIUS = 30; // 60px diameter
-  const CONTAINER_RADIUS = 96; // 192px (w-48) diameter / 2
-  const MAX_TRAVEL = CONTAINER_RADIUS - STICK_RADIUS;
+  const stickRef = useRef<HTMLDivElement>(null);
+  const readoutRef = useRef<HTMLParagraphElement>(null);
+  const throttleRef = useRef<HTMLDivElement>(null);
+  const steerRef = useRef<HTMLDivElement>(null);
+  const enabledRef = useRef(enabled);
+  const speedRef = useRef(maxSpeed);
+  const gainRef = useRef(gain);
+  const dragging = useRef(false);
+  const publishRef = useRef<(nx: number, ny: number, x: number, y: number, snap: boolean) => void>(() => {});
+  useEffect(() => {
+    enabledRef.current = enabled;
+    speedRef.current = maxSpeed;
+    gainRef.current = gain;
+  });
 
-  const sendJoystickPayload = useCallback((nx: number, ny: number) => {
-    // Differential Drive Kinematics
-    let left = (ny + nx) * 255;
-    let right = (ny - nx) * 255;
-    
-    // Normalize to maintain ratio if exceeding 255
-    const maxSpeed = Math.max(Math.abs(left), Math.abs(right));
-    if (maxSpeed > 255) {
-      left = (left / maxSpeed) * 255;
-      right = (right / maxSpeed) * 255;
-    }
-    
-    wsService.send({ 
-      left: Math.round(left), 
-      right: Math.round(right) 
-    });
-  }, []);
+  const note = (nx: number, ny: number) => {
+    const readout = readoutRef.current;
+    if (readout) readout.textContent = `THR ${ny.toFixed(2)} · STR ${nx.toFixed(2)}`;
+    if (throttleRef.current) throttleRef.current.style.transform = `scaleX(${Math.min(1, Math.abs(ny))})`;
+    if (steerRef.current) steerRef.current.style.transform = `scaleX(${Math.min(1, Math.abs(nx))})`;
+  };
 
-  const handlePointerMove = useCallback((e: PointerEvent | React.PointerEvent, forceDragCheck = false) => {
-    if ((!isDragging && !forceDragCheck) || !containerRef.current) return;
-    
-    const rect = containerRef.current.getBoundingClientRect();
-    const centerX = rect.left + rect.width / 2;
-    const centerY = rect.top + rect.height / 2;
+  const send = (nx: number, ny: number) => {
+    note(nx, ny);
+    if (!enabledRef.current) return;
+    wsService.send(differentialDrive(nx, ny, speedRef.current, gainRef.current));
+  };
 
-    // Calculate delta from center (Note: Screen Y goes down, so we invert Y for math convention)
-    const dx = e.clientX - centerX;
-    const dy = e.clientY - centerY;
-    
-    // Calculate distance and clamp to MAX_TRAVEL
-    const distance = Math.sqrt(dx * dx + dy * dy);
-    const clampedDistance = Math.min(distance, MAX_TRAVEL);
-    
-    // Calculate angle to maintain direction when clamped
-    const angle = Math.atan2(dy, dx);
-    const finalX = Math.cos(angle) * clampedDistance;
-    const finalY = Math.sin(angle) * clampedDistance;
-
-    setStickPos({ x: finalX, y: finalY });
-
-    // Normalize values between -1.0 and 1.0. 
-    // Y is inverted here so UP is positive +1.0.
-    const normalizedX = finalX / MAX_TRAVEL;
-    const normalizedY = -(finalY / MAX_TRAVEL); 
-    
-    sendJoystickPayload(normalizedX, normalizedY);
-  }, [isDragging, sendJoystickPayload]);
-
-  const handlePointerUp = useCallback(() => {
-    setIsDragging(false);
-    setStickPos({ x: 0, y: 0 });
-    sendJoystickPayload(0, 0); // Stop
-  }, [sendJoystickPayload]);
+  const place = (x: number, y: number, snap: boolean) => {
+    const stick = stickRef.current;
+    if (!stick) return;
+    stick.classList.toggle('stick-snap', snap);
+    stick.style.transform = `translate3d(${x - 28}px, ${y - 28}px, 0)`;
+  };
 
   useEffect(() => {
-    if (isDragging) {
-      window.addEventListener('pointermove', handlePointerMove);
-      window.addEventListener('pointerup', handlePointerUp);
-    }
-    return () => {
-      window.removeEventListener('pointermove', handlePointerMove);
-      window.removeEventListener('pointerup', handlePointerUp);
+    publishRef.current = (nx, ny, x, y, snap) => {
+      place(x, y, snap);
+      send(nx, ny);
     };
-  }, [isDragging, handlePointerMove, handlePointerUp]);
+  });
 
-  // Keyboard support mapping directly to extremes
+  const fromPointer = (event: React.PointerEvent<HTMLDivElement>) => {
+    const container = containerRef.current;
+    if (!container) return;
+    const rect = container.getBoundingClientRect();
+    const dx = event.clientX - (rect.left + rect.width / 2);
+    const dy = event.clientY - (rect.top + rect.height / 2);
+    const distance = Math.hypot(dx, dy) || 1;
+    const clamped = Math.min(distance, MAX_TRAVEL);
+    const x = (dx / distance) * clamped;
+    const y = (dy / distance) * clamped;
+    place(x, y, false);
+    send(x / MAX_TRAVEL, -(y / MAX_TRAVEL));
+  };
+
   useEffect(() => {
-    const activeKeys = new Set<string>();
+    if (!enabled && dragging.current) {
+      dragging.current = false;
+      place(0, 0, true);
+      note(0, 0);
+      wsService.send({ left: 0, right: 0 });
+    }
+  }, [enabled]);
 
-    const updateFromKeys = () => {
+  useEffect(() => {
+    const pressed = new Set<string>();
+    const publish = () => {
       let nx = 0;
       let ny = 0;
-
-      if (activeKeys.has('ArrowUp')) ny += 1;
-      if (activeKeys.has('ArrowDown')) ny -= 1;
-      if (activeKeys.has('ArrowLeft')) nx -= 1;
-      if (activeKeys.has('ArrowRight')) nx += 1;
-
-      // Normalize if diagonal so length doesn't exceed 1.0
+      if (pressed.has('ArrowUp')) ny += 1;
+      if (pressed.has('ArrowDown')) ny -= 1;
+      if (pressed.has('ArrowLeft')) nx -= 1;
+      if (pressed.has('ArrowRight')) nx += 1;
       if (nx !== 0 && ny !== 0) {
         nx *= 0.707;
         ny *= 0.707;
       }
-
-      // Update UI physical position
-      // Y is inverted for UI rendering (UP is -Y)
-      setStickPos({
-        x: nx * MAX_TRAVEL,
-        y: -ny * MAX_TRAVEL
-      });
-
-      sendJoystickPayload(nx, ny);
+      publishRef.current(nx, ny, nx * MAX_TRAVEL, -ny * MAX_TRAVEL, pressed.size === 0);
     };
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
-        if (!activeKeys.has(e.key)) {
-          activeKeys.add(e.key);
-          updateFromKeys();
-        }
-      }
+    const down = (event: KeyboardEvent) => {
+      if (!['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+      if (isTypingTarget(event.target) || !enabledRef.current) return;
+      event.preventDefault();
+      pressed.add(event.key);
+      publish();
     };
-    
-    const handleKeyUp = (e: KeyboardEvent) => {
-      if (activeKeys.has(e.key)) {
-        activeKeys.delete(e.key);
-        if (activeKeys.size === 0) {
-          // Snap back to center
-          setStickPos({ x: 0, y: 0 });
-          sendJoystickPayload(0, 0);
-        } else {
-          updateFromKeys();
-        }
-      }
+    const up = (event: KeyboardEvent) => {
+      if (!pressed.delete(event.key)) return;
+      publish();
     };
-
-    window.addEventListener('keydown', handleKeyDown);
-    window.addEventListener('keyup', handleKeyUp);
-    
+    window.addEventListener('keydown', down);
+    window.addEventListener('keyup', up);
     return () => {
-      window.removeEventListener('keydown', handleKeyDown);
-      window.removeEventListener('keyup', handleKeyUp);
+      window.removeEventListener('keydown', down);
+      window.removeEventListener('keyup', up);
+      if (pressed.size > 0) wsService.send({ left: 0, right: 0 });
     };
-  }, [sendJoystickPayload]);
+  }, []);
 
   return (
-    <div 
-      ref={containerRef}
-      className="relative w-48 h-48 glass-panel-heavy rounded-full flex items-center justify-center touch-none"
-      onPointerDown={(e) => {
-        setIsDragging(true);
-        handlePointerMove(e, true); // force evaluation even though state hasn't flushed
-      }}
-    >
-      {/* Background crosshairs */}
-      <div className="absolute inset-0 flex items-center justify-center opacity-10 pointer-events-none">
-        <div className="w-full h-px bg-white" />
-        <div className="h-full w-px bg-white absolute" />
-      </div>
-      
-      {/* Draggable Thumbstick */}
-      <button 
-        className="absolute w-[60px] h-[60px] bg-white/20 backdrop-blur-md rounded-full flex items-center justify-center shadow-[0_4px_16px_rgba(0,0,0,0.5)] border border-white/40 transition-shadow touch-none select-none"
-        style={{
-          transform: `translate(${stickPos.x}px, ${stickPos.y}px)`,
-          // Disable transition while dragging for instant 1:1 feel, enable when snapping back
-          transitionProperty: isDragging ? 'none' : 'transform',
-          transitionDuration: isDragging ? '0s' : '0.2s',
+    <div className="mx-auto w-full max-w-[15rem]">
+      <div
+        ref={containerRef}
+        role="slider"
+        aria-label="Analog drive"
+        aria-disabled={!enabled}
+        aria-valuemin={-100}
+        aria-valuemax={100}
+        aria-valuenow={0}
+        className="relative mx-auto flex h-52 w-52 touch-none items-center justify-center"
+        onPointerDown={(event) => {
+          if (!enabledRef.current) return;
+          dragging.current = true;
+          event.currentTarget.setPointerCapture(event.pointerId);
+          fromPointer(event);
         }}
+        onPointerMove={(event) => {
+          if (!dragging.current) return;
+          fromPointer(event);
+        }}
+        onPointerUp={(event) => {
+          dragging.current = false;
+          if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+            event.currentTarget.releasePointerCapture(event.pointerId);
+          }
+          place(0, 0, true);
+          send(0, 0);
+        }}
+        onContextMenu={(event) => event.preventDefault()}
       >
-        <div className="w-8 h-8 rounded-full border border-white/50 opacity-80" />
-      </button>
-      
-      {/* Emergency Stop Button (overlay corner) */}
-      <div className="absolute -bottom-4 -right-4">
-        <button 
-          className="w-12 h-12 bg-red-500/80 backdrop-blur-md text-white rounded-full flex items-center justify-center active:bg-red-600 active:scale-95 shadow-lg border border-red-400/50 transition-all touch-none"
-          onPointerDown={(e) => {
-            e.stopPropagation();
-            setStickPos({ x: 0, y: 0 });
-            sendJoystickPayload(0, 0);
-            wsService.send({ command: 'emergency_stop' });
-          }}
-          onTouchStart={(e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            setStickPos({ x: 0, y: 0 });
-            sendJoystickPayload(0, 0);
-            wsService.send({ command: 'emergency_stop' });
-          }}
+        <svg viewBox="0 0 208 208" className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden>
+          <circle cx="104" cy="104" r="90" fill="#141416" stroke="rgba(255,255,255,0.08)" />
+          <line x1="104" y1="22" x2="104" y2="186" stroke="rgba(255,255,255,0.08)" />
+          <line x1="22" y1="104" x2="186" y2="104" stroke="rgba(255,255,255,0.08)" />
+          {Array.from({ length: 12 }, (_, index) => {
+            const angle = (index / 12) * Math.PI * 2;
+            return (
+              <line
+                key={index}
+                x1={104 + Math.cos(angle) * 82}
+                y1={104 + Math.sin(angle) * 82}
+                x2={104 + Math.cos(angle) * 90}
+                y2={104 + Math.sin(angle) * 90}
+                stroke="rgba(255,255,255,0.35)"
+                strokeWidth="1"
+              />
+            );
+          })}
+        </svg>
+        <div
+          ref={stickRef}
+          className="stick-snap absolute left-1/2 top-1/2 h-14 w-14 rounded-full border border-white/35 bg-[#2C313A]"
+          style={{ transform: 'translate3d(-28px, -28px, 0)' }}
         >
-          <Circle className="w-6 h-6 fill-current" />
-        </button>
+          <div className="absolute inset-2 rounded-full border border-white/15" />
+          <div className="absolute left-1/2 top-1/2 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#0A84FF]" />
+        </div>
+        {!enabled ? (
+          <div className="absolute inset-3 flex items-center justify-center rounded-full bg-black/70">
+            <span className="text-sm text-zinc-400">Link required</span>
+          </div>
+        ) : null}
       </div>
+      <div className="mt-3 grid grid-cols-2 gap-2">
+        <div>
+          <div className="micro mb-1">Thr</div>
+          <div className="h-1 overflow-hidden rounded-full bg-white/10">
+            <div ref={throttleRef} className="h-full w-full origin-left bg-white" style={{ transform: 'scaleX(0)' }} />
+          </div>
+        </div>
+        <div>
+          <div className="micro mb-1">Str</div>
+          <div className="h-1 overflow-hidden rounded-full bg-white/10">
+            <div ref={steerRef} className="h-full w-full origin-left bg-white" style={{ transform: 'scaleX(0)' }} />
+          </div>
+        </div>
+      </div>
+      <p ref={readoutRef} className="num mt-2 text-center text-[10px] text-zinc-400">
+        THR 0.00 · STR 0.00
+      </p>
     </div>
   );
-};
+}
