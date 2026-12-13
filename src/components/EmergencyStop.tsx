@@ -1,23 +1,81 @@
-import React from 'react';
+import { useEffect } from 'react';
 import { AlertOctagon } from 'lucide-react';
+import { toast } from 'sonner';
+import { isTypingTarget } from '@/lib/dom';
 import { useRobotStore } from '@/store/useRobotStore';
 
-export const EmergencyStop: React.FC = () => {
-  const setEmergencyStop = useRobotStore(state => state.setEmergencyStop);
+export function EStopBanner() {
+  const latched = useRobotStore((state) => state.emergencyStop);
+  const queued = useRobotStore((state) => state.estopQueued);
+  const connected = useRobotStore((state) => state.phase === 'connected');
+  const setEmergencyStop = useRobotStore((state) => state.setEmergencyStop);
+  if (!latched) return null;
 
-  const handleStop = () => {
-    setEmergencyStop(true);
-    // In a real app, send WS message here
-    console.warn("EMERGENCY STOP TRIGGERED");
+  return (
+    <div className="flex items-center justify-between gap-3 border-t border-[#5C1A1A] bg-[#2A1212] px-4 py-2">
+      <p className="text-sm text-[#F6D4D2]">
+        {queued && !connected ? 'Emergency stop queued for reconnect' : 'Emergency stop latched'}
+      </p>
+      <button
+        type="button"
+        disabled={!connected}
+        onClick={() => {
+          const result = setEmergencyStop(false);
+          if (result.ok) toast.success('Stop released', { id: 'estop' });
+          else toast.error('Could not release the stop', { id: 'estop', description: 'The link has to be up.' });
+        }}
+        className="rounded-full bg-white/10 px-3 py-1.5 text-sm disabled:opacity-40"
+      >
+        Reset
+      </button>
+    </div>
+  );
+}
+
+export function EmergencyStop() {
+  const latched = useRobotStore((state) => state.emergencyStop);
+  const setEmergencyStop = useRobotStore((state) => state.setEmergencyStop);
+
+  const trigger = () => {
+    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') navigator.vibrate(30);
+    const result = setEmergencyStop(true);
+    if (result.queued) {
+      toast.warning('Emergency stop queued', { id: 'estop', description: 'It will be sent the moment the link returns.' });
+    } else if (result.ok) {
+      toast.error('Emergency stop sent', { id: 'estop' });
+    } else {
+      toast.error('Emergency stop not delivered', { id: 'estop' });
+    }
   };
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== ' ' || event.repeat || isTypingTarget(event.target)) return;
+      event.preventDefault();
+      if (typeof navigator.vibrate === 'function') navigator.vibrate(30);
+      const result = useRobotStore.getState().setEmergencyStop(true);
+      if (result.queued) {
+        toast.warning('Emergency stop queued', { id: 'estop', description: 'It will be sent the moment the link returns.' });
+      } else if (result.ok) {
+        toast.error('Emergency stop sent', { id: 'estop' });
+      } else {
+        toast.error('Emergency stop not delivered', { id: 'estop' });
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
   return (
     <button
-      onClick={handleStop}
-      className="fixed bottom-20 right-4 w-16 h-16 bg-gradient-to-br from-red-400 to-red-800 text-white rounded-full shadow-[inset_0_4px_4px_rgba(255,255,255,0.4),0_6px_10px_rgba(0,0,0,0.6)] flex items-center justify-center z-50 active:shadow-[inset_0_4px_10px_rgba(0,0,0,0.6),0_2px_4px_rgba(0,0,0,0.6)] active:translate-y-1 transition-all border-b-4 border-red-900 active:border-b-0"
-      aria-label="Emergency Stop"
+      type="button"
+      aria-label="Emergency stop"
+      aria-pressed={latched}
+      onClick={trigger}
+      className="flex h-[4.25rem] w-[4.25rem] shrink-0 flex-col items-center justify-center rounded-full bg-[#D71920] text-white transition-[transform,opacity] duration-150 active:scale-95"
     >
-      <AlertOctagon className="w-8 h-8" />
+      <AlertOctagon className="h-6 w-6" />
+      <span className="mt-0.5 text-[9px] font-semibold tracking-[0.16em]">STOP</span>
     </button>
   );
-};
+}

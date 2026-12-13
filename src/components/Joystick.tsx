@@ -1,192 +1,142 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { Circle } from 'lucide-react';
+import { useEffect, useRef } from 'react';
+import { differentialDrive } from '@/lib/drive';
+import { isTypingTarget } from '@/lib/dom';
 import { wsService } from '@/lib/ws';
+import { useRobotStore } from '@/store/useRobotStore';
 
-export const Joystick: React.FC = () => {
+const MAX_TRAVEL = 72;
+
+export function Joystick({ gain = 1 }: { gain?: number }) {
+  const enabled = useRobotStore((state) => state.phase === 'connected' && !state.emergencyStop);
+  const maxSpeed = useRobotStore((state) => state.maxSpeed);
   const containerRef = useRef<HTMLDivElement>(null);
-  
-  // Physical offset of the thumbstick in pixels
-  const [stickPos, setStickPos] = useState({ x: 0, y: 0 });
-  const [isDragging, setIsDragging] = useState(false);
-  
-  const STICK_RADIUS = 30; // 60px diameter
-  const CONTAINER_RADIUS = 96; // 192px (w-48) diameter / 2
-  const MAX_TRAVEL = CONTAINER_RADIUS - STICK_RADIUS;
+  const stickRef = useRef<HTMLDivElement>(null);
+  const enabledRef = useRef(enabled);
+  const speedRef = useRef(maxSpeed);
+  const gainRef = useRef(gain);
+  const dragging = useRef(false);
+  useEffect(() => {
+    enabledRef.current = enabled;
+    speedRef.current = maxSpeed;
+    gainRef.current = gain;
+  });
 
-  const sendJoystickPayload = useCallback((nx: number, ny: number) => {
-    // Differential Drive Kinematics
-    let left = (ny + nx) * 255;
-    let right = (ny - nx) * 255;
-    
-    // Normalize to maintain ratio if exceeding 255
-    const maxSpeed = Math.max(Math.abs(left), Math.abs(right));
-    if (maxSpeed > 255) {
-      left = (left / maxSpeed) * 255;
-      right = (right / maxSpeed) * 255;
-    }
-    
-    wsService.send({ 
-      left: Math.round(left), 
-      right: Math.round(right) 
-    });
-  }, []);
+  const send = (nx: number, ny: number) => {
+    if (!enabledRef.current) return;
+    const command = differentialDrive(nx, ny, speedRef.current, gainRef.current);
+    wsService.send(command);
+  };
 
-  const handlePointerMove = useCallback((e: PointerEvent | React.PointerEvent, forceDragCheck = false) => {
-    if ((!isDragging && !forceDragCheck) || !containerRef.current) return;
-    
-    const rect = containerRef.current.getBoundingClientRect();
-    const centerX = rect.left + rect.width / 2;
-    const centerY = rect.top + rect.height / 2;
+  const place = (x: number, y: number, snap: boolean) => {
+    const stick = stickRef.current;
+    if (!stick) return;
+    stick.classList.toggle('stick-snap', snap);
+    stick.style.transform = `translate3d(${x - 28}px, ${y - 28}px, 0)`;
+  };
 
-    // Calculate delta from center (Note: Screen Y goes down, so we invert Y for math convention)
-    const dx = e.clientX - centerX;
-    const dy = e.clientY - centerY;
-    
-    // Calculate distance and clamp to MAX_TRAVEL
-    const distance = Math.sqrt(dx * dx + dy * dy);
-    const clampedDistance = Math.min(distance, MAX_TRAVEL);
-    
-    // Calculate angle to maintain direction when clamped
-    const angle = Math.atan2(dy, dx);
-    const finalX = Math.cos(angle) * clampedDistance;
-    const finalY = Math.sin(angle) * clampedDistance;
-
-    setStickPos({ x: finalX, y: finalY });
-
-    // Normalize values between -1.0 and 1.0. 
-    // Y is inverted here so UP is positive +1.0.
-    const normalizedX = finalX / MAX_TRAVEL;
-    const normalizedY = -(finalY / MAX_TRAVEL); 
-    
-    sendJoystickPayload(normalizedX, normalizedY);
-  }, [isDragging, sendJoystickPayload]);
-
-  const handlePointerUp = useCallback(() => {
-    setIsDragging(false);
-    setStickPos({ x: 0, y: 0 });
-    sendJoystickPayload(0, 0); // Stop
-  }, [sendJoystickPayload]);
+  const fromPointer = (event: React.PointerEvent<HTMLDivElement>) => {
+    const container = containerRef.current;
+    if (!container) return;
+    const rect = container.getBoundingClientRect();
+    const dx = event.clientX - (rect.left + rect.width / 2);
+    const dy = event.clientY - (rect.top + rect.height / 2);
+    const distance = Math.hypot(dx, dy) || 1;
+    const clamped = Math.min(distance, MAX_TRAVEL);
+    const x = (dx / distance) * clamped;
+    const y = (dy / distance) * clamped;
+    place(x, y, false);
+    send(x / MAX_TRAVEL, -(y / MAX_TRAVEL));
+  };
 
   useEffect(() => {
-    if (isDragging) {
-      window.addEventListener('pointermove', handlePointerMove);
-      window.addEventListener('pointerup', handlePointerUp);
+    if (!enabled && dragging.current) {
+      dragging.current = false;
+      place(0, 0, true);
+      wsService.send({ left: 0, right: 0 });
     }
-    return () => {
-      window.removeEventListener('pointermove', handlePointerMove);
-      window.removeEventListener('pointerup', handlePointerUp);
-    };
-  }, [isDragging, handlePointerMove, handlePointerUp]);
+  }, [enabled]);
 
-  // Keyboard support mapping directly to extremes
   useEffect(() => {
-    const activeKeys = new Set<string>();
-
-    const updateFromKeys = () => {
+    const pressed = new Set<string>();
+    const publish = () => {
       let nx = 0;
       let ny = 0;
-
-      if (activeKeys.has('ArrowUp')) ny += 1;
-      if (activeKeys.has('ArrowDown')) ny -= 1;
-      if (activeKeys.has('ArrowLeft')) nx -= 1;
-      if (activeKeys.has('ArrowRight')) nx += 1;
-
-      // Normalize if diagonal so length doesn't exceed 1.0
+      if (pressed.has('ArrowUp')) ny += 1;
+      if (pressed.has('ArrowDown')) ny -= 1;
+      if (pressed.has('ArrowLeft')) nx -= 1;
+      if (pressed.has('ArrowRight')) nx += 1;
       if (nx !== 0 && ny !== 0) {
         nx *= 0.707;
         ny *= 0.707;
       }
-
-      // Update UI physical position
-      // Y is inverted for UI rendering (UP is -Y)
-      setStickPos({
-        x: nx * MAX_TRAVEL,
-        y: -ny * MAX_TRAVEL
-      });
-
-      sendJoystickPayload(nx, ny);
+      place(nx * MAX_TRAVEL, -ny * MAX_TRAVEL, pressed.size === 0);
+      send(nx, ny);
     };
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
-        if (!activeKeys.has(e.key)) {
-          activeKeys.add(e.key);
-          updateFromKeys();
-        }
-      }
+    const down = (event: KeyboardEvent) => {
+      if (!['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+      if (isTypingTarget(event.target) || !enabledRef.current) return;
+      event.preventDefault();
+      pressed.add(event.key);
+      publish();
     };
-    
-    const handleKeyUp = (e: KeyboardEvent) => {
-      if (activeKeys.has(e.key)) {
-        activeKeys.delete(e.key);
-        if (activeKeys.size === 0) {
-          // Snap back to center
-          setStickPos({ x: 0, y: 0 });
-          sendJoystickPayload(0, 0);
-        } else {
-          updateFromKeys();
-        }
-      }
+    const up = (event: KeyboardEvent) => {
+      if (!pressed.delete(event.key)) return;
+      publish();
     };
-
-    window.addEventListener('keydown', handleKeyDown);
-    window.addEventListener('keyup', handleKeyUp);
-    
+    window.addEventListener('keydown', down);
+    window.addEventListener('keyup', up);
     return () => {
-      window.removeEventListener('keydown', handleKeyDown);
-      window.removeEventListener('keyup', handleKeyUp);
+      window.removeEventListener('keydown', down);
+      window.removeEventListener('keyup', up);
+      if (pressed.size > 0) wsService.send({ left: 0, right: 0 });
     };
-  }, [sendJoystickPayload]);
+  }, []);
 
   return (
-    <div 
-      ref={containerRef}
-      className="relative w-48 h-48 glass-panel-heavy rounded-full flex items-center justify-center touch-none"
-      onPointerDown={(e) => {
-        setIsDragging(true);
-        handlePointerMove(e, true); // force evaluation even though state hasn't flushed
-      }}
-    >
-      {/* Background crosshairs */}
-      <div className="absolute inset-0 flex items-center justify-center opacity-10 pointer-events-none">
-        <div className="w-full h-px bg-white" />
-        <div className="h-full w-px bg-white absolute" />
-      </div>
-      
-      {/* Draggable Thumbstick */}
-      <button 
-        className="absolute w-[60px] h-[60px] bg-white/20 backdrop-blur-md rounded-full flex items-center justify-center shadow-[0_4px_16px_rgba(0,0,0,0.5)] border border-white/40 transition-shadow touch-none select-none"
-        style={{
-          transform: `translate(${stickPos.x}px, ${stickPos.y}px)`,
-          // Disable transition while dragging for instant 1:1 feel, enable when snapping back
-          transitionProperty: isDragging ? 'none' : 'transform',
-          transitionDuration: isDragging ? '0s' : '0.2s',
+    <div className="relative mx-auto w-52">
+      <div
+        ref={containerRef}
+        role="slider"
+        aria-label="Analog drive"
+        aria-disabled={!enabled}
+        aria-valuemin={-100}
+        aria-valuemax={100}
+        aria-valuenow={0}
+        className="relative flex h-52 w-52 touch-none items-center justify-center rounded-full border border-white/10 bg-[#141618]"
+        onPointerDown={(event) => {
+          if (!enabledRef.current) return;
+          dragging.current = true;
+          event.currentTarget.setPointerCapture(event.pointerId);
+          fromPointer(event);
         }}
+        onPointerMove={(event) => {
+          if (!dragging.current) return;
+          fromPointer(event);
+        }}
+        onPointerUp={(event) => {
+          dragging.current = false;
+          if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+            event.currentTarget.releasePointerCapture(event.pointerId);
+          }
+          place(0, 0, true);
+          send(0, 0);
+        }}
+        onContextMenu={(event) => event.preventDefault()}
       >
-        <div className="w-8 h-8 rounded-full border border-white/50 opacity-80" />
-      </button>
-      
-      {/* Emergency Stop Button (overlay corner) */}
-      <div className="absolute -bottom-4 -right-4">
-        <button 
-          className="w-12 h-12 bg-red-500/80 backdrop-blur-md text-white rounded-full flex items-center justify-center active:bg-red-600 active:scale-95 shadow-lg border border-red-400/50 transition-all touch-none"
-          onPointerDown={(e) => {
-            e.stopPropagation();
-            setStickPos({ x: 0, y: 0 });
-            sendJoystickPayload(0, 0);
-            wsService.send({ command: 'emergency_stop' });
-          }}
-          onTouchStart={(e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            setStickPos({ x: 0, y: 0 });
-            sendJoystickPayload(0, 0);
-            wsService.send({ command: 'emergency_stop' });
-          }}
-        >
-          <Circle className="w-6 h-6 fill-current" />
-        </button>
+        <div className="pointer-events-none absolute inset-8 rounded-full border border-white/10" />
+        <div className="pointer-events-none absolute left-1/2 top-4 h-[calc(100%-2rem)] w-px -translate-x-1/2 bg-white/10" />
+        <div className="pointer-events-none absolute top-1/2 left-4 h-px w-[calc(100%-2rem)] -translate-y-1/2 bg-white/10" />
+        <div
+          ref={stickRef}
+          className="stick-snap absolute left-1/2 top-1/2 h-14 w-14 rounded-full border border-white/15 bg-[#2A2D31]"
+          style={{ transform: 'translate3d(-28px, -28px, 0)' }}
+        />
+        {!enabled ? (
+          <div className="absolute inset-0 flex items-center justify-center rounded-full bg-[#141618]/80">
+            <span className="text-sm text-muted-foreground">Link required</span>
+          </div>
+        ) : null}
       </div>
     </div>
   );
-};
+}
