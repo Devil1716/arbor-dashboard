@@ -1,4 +1,4 @@
-type MessageHandler = (data: any) => void;
+type MessageHandler = (data: unknown) => void;
 
 export class WebSocketService {
   private ws: WebSocket | null = null;
@@ -8,6 +8,9 @@ export class WebSocketService {
   
   public onStatusChange?: (connected: boolean) => void;
   public onDiscoveryComplete?: (activeWsUrl: string) => void;
+  public onDiscoveryFailed?: () => void;
+  /** If this returns true, send() does not touch the socket. Used by in-app demo mode. */
+  public interceptSend?: (payload: unknown) => boolean;
   
   private discoveryAbortControllers: AbortController[] = [];
 
@@ -51,6 +54,7 @@ export class WebSocketService {
       
     } catch (e) {
       console.error('Auto-Discovery failed on all endpoints. Re-trying in 5s...', e);
+      this.onDiscoveryFailed?.();
       this.reconnectTimer = setTimeout(() => this.discoverAndConnect(customUrl), 5000);
     }
   }
@@ -149,7 +153,7 @@ export class WebSocketService {
         try {
           const data = JSON.parse(event.data);
           this.handlers.forEach(h => h(data));
-        } catch (e) {
+        } catch {
           console.warn('Received non-JSON websocket message:', event.data);
         }
       };
@@ -175,7 +179,8 @@ export class WebSocketService {
     this.onStatusChange?.(false);
   }
 
-  public send(payload: any) {
+  public send(payload: unknown) {
+    if (this.interceptSend?.(payload)) return;
     if (this.ws && this.ws.readyState === WebSocket.OPEN) {
       this.ws.send(JSON.stringify(payload));
     } else {

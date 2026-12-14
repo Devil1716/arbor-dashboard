@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect } from 'react';
-import { ChevronUp, ChevronDown, ChevronLeft, ChevronRight, Circle } from 'lucide-react';
+import { ChevronUp, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
 import { wsService } from '@/lib/ws';
 
 export const DPad: React.FC = () => {
@@ -40,7 +40,7 @@ export const DPad: React.FC = () => {
     };
   }, [send, stop, estop]);
 
-  const btnClass = "w-16 h-16 bg-white/10 hover:bg-white/20 active:bg-white/30 backdrop-blur-md rounded-xl flex items-center justify-center transition-colors touch-none select-none border border-white/10";
+  const btnClass = "w-16 h-16 min-w-16 min-h-16 bg-white/10 hover:bg-white/20 active:bg-white/30 active:scale-95 backdrop-blur-md rounded-xl flex items-center justify-center transition-all touch-none select-none border border-white/10 pressable";
 
   return (
     <div className="relative w-56 h-56 flex items-center justify-center select-none">
@@ -96,25 +96,6 @@ export const DPad: React.FC = () => {
         <div /> {/* Bottom Right */}
       </div>
 
-      {/* Emergency Stop Button (overlay corner) */}
-      <div className="absolute -bottom-2 -right-2">
-        <button 
-          className="w-14 h-14 bg-red-500/80 hover:bg-red-500 backdrop-blur-md text-white rounded-full flex items-center justify-center active:scale-95 shadow-lg border border-red-400/50 transition-all touch-none"
-          onPointerDown={(e) => {
-            e.stopPropagation();
-            stop();
-            estop();
-          }}
-          onTouchStart={(e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            stop();
-            estop();
-          }}
-        >
-          <Circle className="w-6 h-6 fill-current" />
-        </button>
-      </div>
     </div>
   );
 };
