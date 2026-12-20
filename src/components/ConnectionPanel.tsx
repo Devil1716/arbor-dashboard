@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Plus } from 'lucide-react';
 import { toast } from 'sonner';
-import { endpointLabel, formatLatency, validateVideoUrl, validateWsUrl } from '@/lib/connection';
+import { endpointLabel, formatLatency, streamQuality, validateVideoUrl, validateWsUrl } from '@/lib/connection';
 import { catalog, endpointTone } from '@/lib/endpoints';
 import { cn } from '@/lib/utils';
 import { useRobotStore } from '@/store/useRobotStore';
@@ -21,6 +21,11 @@ export function ConnectionPanel({ showRobot = false }: { showRobot?: boolean }) 
   const rediscover = useRobotStore((state) => state.rediscover);
   const followDistance = useRobotStore((state) => state.followDistance);
   const setFollowDistance = useRobotStore((state) => state.setFollowDistance);
+  const videoQuality = useRobotStore((state) => state.videoQuality);
+  const setVideoQuality = useRobotStore((state) => state.setVideoQuality);
+  const hotspotIp = useRobotStore((state) => state.hotspotIp);
+  const setHotspotIp = useRobotStore((state) => state.setHotspotIp);
+  const [hotspotDraft, setHotspotDraft] = useState(hotspotIp);
 
   const [adding, setAdding] = useState(false);
   const [ws, setWs] = useState('');
@@ -109,7 +114,7 @@ export function ConnectionPanel({ showRobot = false }: { showRobot?: boolean }) 
               id="ws-url"
               value={ws}
               onChange={(event) => setWs(event.target.value)}
-              placeholder="ws://192.168.1.50:9090"
+              placeholder="ws://192.168.1.50:9095"
               className="mt-1 w-full rounded-xl border border-white/10 bg-background px-3 py-2.5 text-base outline-none"
               autoCapitalize="none"
               autoCorrect="off"
@@ -151,6 +156,55 @@ export function ConnectionPanel({ showRobot = false }: { showRobot?: boolean }) 
             Add endpoint
           </button>
         )}
+      </div>
+
+      <div className="rounded-2xl border border-white/10 bg-[#1C1C1E] p-3">
+        <label className="block text-xs text-muted-foreground" htmlFor="hotspot-ip">Local hotspot IP</label>
+        <div className="mt-2 flex gap-2">
+          <input
+            id="hotspot-ip"
+            value={hotspotDraft}
+            onChange={(event) => setHotspotDraft(event.target.value)}
+            placeholder="192.168.4.1"
+            className="min-w-0 flex-1 rounded-xl border border-white/10 bg-background px-3 py-2.5 text-base outline-none"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+          />
+          <button
+            type="button"
+            onClick={() => {
+              const result = setHotspotIp(hotspotDraft);
+              if (!result.ok) toast.error(result.error);
+              else toast.message('Using hotspot', { id: 'endpoint', description: result.url });
+            }}
+            className="rounded-xl bg-white/10 px-3 text-sm"
+          >
+            Use
+          </button>
+        </div>
+        <div className="mt-3 flex items-center justify-between gap-2">
+          <p className="text-[13px] text-zinc-400">
+            Video {streamQuality(latencyMs, videoQuality) === 'lo' ? 'low bandwidth' : 'full'}
+            {videoQuality == null && latencyMs != null && latencyMs >= 250 ? ' · auto' : ''}
+          </p>
+          <div className="flex rounded-full bg-black/40 p-0.5">
+            {([
+              ['auto', null],
+              ['Full', 'full'],
+              ['Low', 'lo'],
+            ] as const).map(([label, value]) => (
+              <button
+                key={label}
+                type="button"
+                onClick={() => setVideoQuality(value)}
+                className={cn('rounded-full px-2.5 py-1 text-[12px]', videoQuality === value ? 'bg-white text-black' : 'text-[#C7C7CC]')}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
       </div>
 
       <button

@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { differentialDrive } from '@/lib/drive';
 import { isTypingTarget } from '@/lib/dom';
-import { wsService } from '@/lib/ws';
+import { driveLink } from '@/lib/driveLink';
 import { useRobotStore } from '@/store/useRobotStore';
 
 const MAX_TRAVEL = 68;
@@ -35,7 +35,7 @@ export function Joystick({ gain = 1 }: { gain?: number }) {
   const send = (nx: number, ny: number) => {
     note(nx, ny);
     if (!enabledRef.current) return;
-    wsService.send(differentialDrive(nx, ny, speedRef.current, gainRef.current));
+    driveLink.hold(differentialDrive(nx, ny, speedRef.current, gainRef.current));
   };
 
   const place = (x: number, y: number, snap: boolean) => {
@@ -71,7 +71,7 @@ export function Joystick({ gain = 1 }: { gain?: number }) {
       dragging.current = false;
       place(0, 0, true);
       note(0, 0);
-      wsService.send({ left: 0, right: 0 });
+      driveLink.release();
     }
   }, [enabled]);
 
@@ -106,7 +106,7 @@ export function Joystick({ gain = 1 }: { gain?: number }) {
     return () => {
       window.removeEventListener('keydown', down);
       window.removeEventListener('keyup', up);
-      if (pressed.size > 0) wsService.send({ left: 0, right: 0 });
+      if (pressed.size > 0) driveLink.release();
     };
   }, []);
 
@@ -137,7 +137,8 @@ export function Joystick({ gain = 1 }: { gain?: number }) {
             event.currentTarget.releasePointerCapture(event.pointerId);
           }
           place(0, 0, true);
-          send(0, 0);
+          driveLink.release();
+          note(0, 0);
         }}
         onContextMenu={(event) => event.preventDefault()}
       >

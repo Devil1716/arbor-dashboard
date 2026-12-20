@@ -8,9 +8,10 @@ export interface RobotEndpoint {
 }
 
 export const BUILTIN_ENDPOINTS: readonly RobotEndpoint[] = [
-  { id: 'arbor', name: 'arbor.local', url: 'ws://arbor.local:9090', detail: 'mDNS' },
-  { id: 'raspberry', name: 'raspberrypi.local', url: 'ws://raspberrypi.local:9090', detail: 'mDNS' },
-  { id: 'hotspot', name: 'Pi hotspot', url: 'ws://192.168.4.1:9090', detail: '192.168.4.1' },
+  { id: 'tailscale', name: 'Tailscale (anywhere)', url: 'ws://babyyoda.tail8d4ec0.ts.net:9095', detail: 'babyyoda.tail8d4ec0.ts.net' },
+  { id: 'arbor', name: 'arbor.local', url: 'ws://arbor.local:9095', detail: 'mDNS' },
+  { id: 'raspberry', name: 'raspberrypi.local', url: 'ws://raspberrypi.local:9095', detail: 'mDNS' },
+  { id: 'hotspot', name: 'Local hotspot', url: 'ws://192.168.4.1:9095', detail: 'Type the hotspot IP' },
 ];
 
 export function catalog(

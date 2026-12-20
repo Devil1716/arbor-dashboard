@@ -3,7 +3,7 @@ import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp } from 'lucide-react'
 import { dpadVector, type DpadDirection } from '@/lib/drive';
 import { isTypingTarget } from '@/lib/dom';
 import { cn } from '@/lib/utils';
-import { wsService } from '@/lib/ws';
+import { driveLink } from '@/lib/driveLink';
 import { useRobotStore } from '@/store/useRobotStore';
 
 const KEYS: Record<string, DpadDirection> = {
@@ -25,11 +25,10 @@ export function DPad() {
 
   const sendDir = (dir: DpadDirection) => {
     if (!enabledRef.current) return;
-    wsService.send(dpadVector(dir, speedRef.current));
+    driveLink.hold(dpadVector(dir, speedRef.current));
   };
   const stop = () => {
-    if (!enabledRef.current) return;
-    wsService.send({ left: 0, right: 0 });
+    driveLink.release();
   };
 
   useEffect(() => {
@@ -38,11 +37,11 @@ export function DPad() {
       if (!dir || isTypingTarget(event.target) || !enabledRef.current || event.repeat) return;
       event.preventDefault();
       if (!enabledRef.current) return;
-      wsService.send(dpadVector(dir, speedRef.current));
+      driveLink.hold(dpadVector(dir, speedRef.current));
     };
     const up = (event: KeyboardEvent) => {
-      if (!KEYS[event.key] || !enabledRef.current) return;
-      wsService.send({ left: 0, right: 0 });
+      if (!KEYS[event.key]) return;
+      driveLink.release();
     };
     window.addEventListener('keydown', down);
     window.addEventListener('keyup', up);

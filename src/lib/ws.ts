@@ -9,6 +9,7 @@ import {
   decideCommand,
   commandLabel,
   isLinkStale,
+  DEFAULT_WS_URLS,
   orderEndpoints,
   reduceConnection,
   resolveInFlight,
@@ -114,11 +115,7 @@ export class WebSocketService {
   private inflight: { command: string; sentAt: number; ack: boolean } | null = null;
 
   constructor(options: WebSocketServiceOptions = {}) {
-    this.endpoints = options.endpoints ?? [
-      'ws://arbor.local:9090',
-      'ws://raspberrypi.local:9090',
-      'ws://192.168.4.1:9090',
-    ];
+    this.endpoints = options.endpoints ?? DEFAULT_WS_URLS;
     this.storage = options.storage ?? browserStore();
     this.createSocket = options.createSocket ?? ((url) => new WebSocket(url) as unknown as RobotSocket);
     this.random = options.random ?? Math.random;
@@ -224,7 +221,7 @@ export class WebSocketService {
       if (isLinkStale(this.now(), this.lastRxAt, this.staleMs)) {
         this.failLink('Stale after resume');
       } else {
-        this.transmit({ type: 'ping', t: this.now() });
+        this.transmit({ command: 'ping', t: this.now() });
       }
       return;
     }
@@ -497,8 +494,9 @@ export class WebSocketService {
     if (!data || typeof data !== 'object') return;
     const message = data as Record<string, unknown>;
 
-    if (message.type === 'pong') {
+    if (message.type === 'pong' || message.command === 'pong') {
       const stamp = typeof message.t === 'number' ? message.t : null;
+      // A pong without the stamp we sent is not a measurement.
       if (stamp != null) this.latencyMs = Math.max(0, this.now() - stamp);
       this.noteAck(message);
       this.evaluateInFlight();
@@ -533,7 +531,7 @@ export class WebSocketService {
         this.failLink('Heartbeat timed out');
         return;
       }
-      this.transmit({ type: 'ping', t: now });
+      this.transmit({ command: 'ping', t: now });
     }, this.heartbeatMs);
   }
 

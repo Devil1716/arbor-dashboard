@@ -16,17 +16,25 @@ export type ConnectionEvent =
   | { type: 'online' }
   | { type: 'foreground'; online: boolean };
 
+export const CONTROL_PORT = 9095;
+export const VIDEO_PORT = 8080;
+export const TAILSCALE_HOST = 'babyyoda.tail8d4ec0.ts.net';
+export const TAILSCALE_WS_URL = `ws://${TAILSCALE_HOST}:${CONTROL_PORT}`;
+export const HIGH_LATENCY_MS = 250;
+export const DRIVE_REPEAT_MS = 120;
+
 export const DEFAULT_WS_URLS = [
-  'ws://arbor.local:9090',
-  'ws://raspberrypi.local:9090',
-  'ws://192.168.4.1:9090',
+  TAILSCALE_WS_URL,
+  `ws://arbor.local:${CONTROL_PORT}`,
+  `ws://raspberrypi.local:${CONTROL_PORT}`,
+  `ws://192.168.4.1:${CONTROL_PORT}`,
 ] as const;
 
 export const BACKOFF_BASE_MS = 500;
 export const BACKOFF_CAP_MS = 15_000;
 export const HEARTBEAT_MS = 2_000;
 export const LINK_STALE_MS = 7_000;
-export const PROBE_TIMEOUT_MS = 3_000;
+export const PROBE_TIMEOUT_MS = 5_000;
 export const COMMAND_TIMEOUT_MS = 3_500;
 export const TELEMETRY_FLUSH_MS = 80;
 export const STREAM_STALL_MS = 8_000;
@@ -136,14 +144,42 @@ export function validateVideoUrl(
   return { ok: true, url: url.toString() };
 }
 
-export function videoUrlFromWs(wsUrl: string, port = 8080): string | null {
+export type VideoQuality = 'full' | 'lo';
+
+/** Old installs saved port 9090. The live control server is on 9095. */
+export function migrateControlUrl(input: string): string {
+  try {
+    const url = new URL(input.trim());
+    if (url.protocol !== 'ws:' && url.protocol !== 'wss:') return input.trim();
+    if (url.port === '9090') url.port = String(CONTROL_PORT);
+    return canonicalizeWsUrl(url);
+  } catch {
+    return input.trim();
+  }
+}
+
+export function hotspotWsUrl(ip: string): { ok: true; url: string } | { ok: false; error: string } {
+  const host = ip.trim().replace(/^ws:\/\//, '').replace(/:\d+$/, '');
+  if (!host) return { ok: false, error: 'Enter the hotspot IP.' };
+  if (!/^[a-zA-Z0-9.-]+$/.test(host)) return { ok: false, error: 'That IP or host is not valid.' };
+  return { ok: true, url: `ws://${host}:${CONTROL_PORT}` };
+}
+
+export function videoUrlFromWs(wsUrl: string, quality: VideoQuality = 'full', port = VIDEO_PORT): string | null {
   try {
     const url = new URL(wsUrl);
     if (!url.hostname) return null;
-    return `http://${url.hostname}:${port}/video`;
+    const path = quality === 'lo' ? '/video_lo' : '/video';
+    return `http://${url.hostname}:${port}${path}`;
   } catch {
     return null;
   }
+}
+
+export function streamQuality(latencyMs: number | null, override: VideoQuality | null): VideoQuality {
+  if (override) return override;
+  if (latencyMs != null && latencyMs >= HIGH_LATENCY_MS) return 'lo';
+  return 'full';
 }
 
 export function endpointLabel(url: string): string {
@@ -171,7 +207,7 @@ export function phaseLabel(phase: ConnectionPhase): string {
 }
 
 export function formatLatency(ms: number | null): string {
-  if (ms == null || !Number.isFinite(ms)) return '—';
+  if (ms == null || !Number.isFinite(ms)) return 'unknown';
   return `${Math.max(0, Math.round(ms))} ms`;
 }
 

@@ -73,7 +73,7 @@ export function EmergencyStop({ hotkey = true }: { hotkey?: boolean }) {
       aria-label="Emergency stop"
       aria-pressed={latched}
       onClick={trigger}
-      className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-[#FF453A] px-4 text-sm font-semibold text-white transition-[transform,background-color] duration-150 hover:bg-[#FF5B52] active:scale-95"
+      className="inline-flex h-12 shrink-0 items-center gap-1.5 rounded-full bg-[#FF453A] px-5 text-sm font-semibold text-white transition-[transform,background-color] duration-150 hover:bg-[#FF5B52] active:scale-95"
     >
       <AlertOctagon className="h-4 w-4" />
       E-STOP

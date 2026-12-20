@@ -3,10 +3,14 @@ import { Geolocation } from '@capacitor/geolocation';
 import {
   TELEMETRY_FLUSH_MS,
   endpointLabel,
+  hotspotWsUrl,
+  migrateControlUrl,
+  streamQuality,
   telemetryIsStale,
   validateVideoUrl,
   validateWsUrl,
   videoUrlFromWs,
+  type VideoQuality,
   type ConnectionPhase,
   type LinkSnapshot,
 } from '@/lib/connection';
@@ -22,6 +26,8 @@ const VIDEO_LOCK_KEY = 'arbor.videoLocked';
 const SPEED_KEY = 'arbor.maxSpeed';
 const FOLLOW_KEY = 'arbor.followDistance';
 const CUSTOM_KEY = 'arbor.customEndpoints';
+const VIDEO_QUALITY_KEY = 'arbor.videoQuality';
+const HOTSPOT_KEY = 'arbor.hotspotIp';
 
 export interface RobotState {
   phase: ConnectionPhase;
@@ -37,6 +43,8 @@ export interface RobotState {
   preferredUrl: string | null;
   videoUrl: string | null;
   videoLocked: boolean;
+  videoQuality: VideoQuality | null;
+  hotspotIp: string;
   latencyMs: number | null;
   reconnectAttempt: number;
   linkError: string | null;
@@ -66,6 +74,8 @@ export interface RobotState {
   setEmergencyStop: (active: boolean) => { ok: boolean; reason?: string; queued?: boolean };
   preferEndpoint: (url: string) => { ok: true; url: string } | { ok: false; error: string };
   addEndpoint: (ws: string, video: string) => { ok: true } | { ok: false; error: string };
+  setVideoQuality: (quality: VideoQuality | null) => void;
+  setHotspotIp: (ip: string) => { ok: true; url: string } | { ok: false; error: string };
   rediscover: () => void;
   setMaxSpeed: (value: number) => void;
   setFollowDistance: (value: number) => { ok: boolean; reason?: string };
@@ -92,6 +102,27 @@ function storageSet(key: string, value: string) {
   }
 }
 
+function storageRemove(key: string) {
+  try {
+    localStorage.removeItem(key);
+  } catch {
+    /* private mode */
+  }
+}
+
+function readMigratedUrl(key: string): string | null {
+  const raw = storageGet(key);
+  if (!raw) return null;
+  const migrated = migrateControlUrl(raw);
+  if (migrated !== raw) storageSet(key, migrated);
+  return migrated;
+}
+
+function readQuality(): VideoQuality | null {
+  const raw = storageGet(VIDEO_QUALITY_KEY);
+  return raw === 'full' || raw === 'lo' ? raw : null;
+}
+
 function readNumber(key: string, fallback: number, min: number, max: number) {
   const raw = storageGet(key);
   if (raw == null) return fallback;
@@ -112,7 +143,7 @@ function readEndpoints(): RobotEndpoint[] {
   try {
     const parsed = JSON.parse(raw) as unknown;
     if (!Array.isArray(parsed)) return [];
-    return parsed.filter(isEndpoint);
+    return parsed.filter(isEndpoint).map((item) => ({ ...item, url: migrateControlUrl(item.url) }));
   } catch {
     return [];
   }
@@ -165,10 +196,12 @@ export const useRobotStore = create<RobotState>((set, get) => ({
   estopQueued: false,
   wsUrl: storageGet(PREFERRED_KEY),
   targetUrl: null,
-  lastKnownUrl: storageGet('arbor.lastWsUrl'),
-  preferredUrl: storageGet(PREFERRED_KEY),
+  lastKnownUrl: readMigratedUrl('arbor.lastWsUrl'),
+  preferredUrl: readMigratedUrl(PREFERRED_KEY),
   videoUrl: storageGet(VIDEO_KEY),
   videoLocked: storageGet(VIDEO_LOCK_KEY) === '1',
+  videoQuality: readQuality(),
+  hotspotIp: storageGet(HOTSPOT_KEY) ?? '192.168.4.1',
   latencyMs: null,
   reconnectAttempt: 0,
   linkError: null,
@@ -192,7 +225,8 @@ export const useRobotStore = create<RobotState>((set, get) => ({
 
   applyLink: (snap) => {
     const state = get();
-    const videoUrl = snap.url && !state.videoLocked ? videoUrlFromWs(snap.url) : state.videoUrl;
+    const quality = streamQuality(snap.latencyMs, state.videoQuality);
+    const videoUrl = snap.url && !state.videoLocked ? videoUrlFromWs(snap.url, quality) : state.videoUrl;
     if (snap.phase === 'connected' && snap.url) storageSet(PREFERRED_KEY, snap.url);
     set({
       phase: snap.phase,
@@ -269,7 +303,7 @@ export const useRobotStore = create<RobotState>((set, get) => ({
     const check = validateWsUrl(url);
     if (!check.ok) return check;
     storageSet(PREFERRED_KEY, check.url);
-    const videoUrl = get().videoLocked ? get().videoUrl : videoUrlFromWs(check.url);
+    const videoUrl = get().videoLocked ? get().videoUrl : videoUrlFromWs(check.url, streamQuality(get().latencyMs, get().videoQuality));
     set({ preferredUrl: check.url, wsUrl: check.url, videoUrl });
     wsService.prefer(check.url);
     return { ok: true as const, url: check.url };
@@ -297,6 +331,23 @@ export const useRobotStore = create<RobotState>((set, get) => ({
     return { ok: true as const };
   },
 
+  setVideoQuality: (quality) => {
+    if (quality) storageSet(VIDEO_QUALITY_KEY, quality);
+    else storageRemove(VIDEO_QUALITY_KEY);
+    const state = get();
+    const host = state.wsUrl ?? state.preferredUrl;
+    const videoUrl = state.videoLocked || !host ? state.videoUrl : videoUrlFromWs(host, streamQuality(state.latencyMs, quality));
+    set({ videoQuality: quality, videoUrl, streamNonce: state.streamNonce + 1 });
+  },
+
+  setHotspotIp: (ip) => {
+    const built = hotspotWsUrl(ip);
+    if (!built.ok) return built;
+    storageSet(HOTSPOT_KEY, ip.trim());
+    set({ hotspotIp: ip.trim() });
+    return get().preferEndpoint(built.url);
+  },
+
   rediscover: () => {
     wsService.rediscover(get().preferredUrl);
   },
@@ -322,6 +373,8 @@ export const useRobotStore = create<RobotState>((set, get) => ({
   setPhoneLocation: (lat, lng) => set({ phoneLocation: { lat, lng } }),
 
   init: () => {
+    const last = storageGet('arbor.lastWsUrl');
+    if (last) storageSet('arbor.lastWsUrl', migrateControlUrl(last));
     bindStoreToLink();
     wsService.start(get().preferredUrl);
   },

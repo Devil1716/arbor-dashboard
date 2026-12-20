@@ -13,6 +13,10 @@ import {
   validateVideoUrl,
   validateWsUrl,
   videoUrlFromWs,
+  streamQuality,
+  migrateControlUrl,
+  formatLatency,
+  hotspotWsUrl,
 } from '@/lib/connection';
 import { differentialDrive, dpadVector, speedPreset } from '@/lib/drive';
 import { catalog, endpointTone } from '@/lib/endpoints';
@@ -81,20 +85,22 @@ describe('backoff and heartbeat', () => {
 
 describe('discovery order and url validation', () => {
   it('tries the preferred endpoint, then the last good one, then defaults', () => {
-    expect(orderEndpoints('ws://10.0.0.9:9090', 'ws://192.168.1.20:9090')).toEqual([
-      'ws://10.0.0.9:9090',
-      'ws://192.168.1.20:9090',
-      'ws://arbor.local:9090',
-      'ws://raspberrypi.local:9090',
-      'ws://192.168.4.1:9090',
+    expect(orderEndpoints('ws://10.0.0.9:9095', 'ws://192.168.1.20:9095')).toEqual([
+      'ws://10.0.0.9:9095',
+      'ws://192.168.1.20:9095',
+      'ws://babyyoda.tail8d4ec0.ts.net:9095',
+      'ws://arbor.local:9095',
+      'ws://raspberrypi.local:9095',
+      'ws://192.168.4.1:9095',
     ]);
   });
 
   it('dedupes a preferred url that is already the last good default', () => {
-    expect(orderEndpoints('ws://arbor.local:9090', 'ws://arbor.local:9090')).toEqual([
-      'ws://arbor.local:9090',
-      'ws://raspberrypi.local:9090',
-      'ws://192.168.4.1:9090',
+    expect(orderEndpoints('ws://arbor.local:9095', 'ws://arbor.local:9095')).toEqual([
+      'ws://arbor.local:9095',
+      'ws://babyyoda.tail8d4ec0.ts.net:9095',
+      'ws://raspberrypi.local:9095',
+      'ws://192.168.4.1:9095',
     ]);
   });
 
@@ -113,8 +119,15 @@ describe('discovery order and url validation', () => {
   });
 
   it('derives the mjpeg host from the winning socket', () => {
-    expect(videoUrlFromWs('ws://arbor.local:9090')).toBe('http://arbor.local:8080/video');
+    expect(videoUrlFromWs('ws://arbor.local:9095')).toBe('http://arbor.local:8080/video');
+    expect(videoUrlFromWs('ws://babyyoda.tail8d4ec0.ts.net:9095', 'lo')).toBe('http://babyyoda.tail8d4ec0.ts.net:8080/video_lo');
     expect(videoUrlFromWs('not-a-url')).toBeNull();
+    expect(streamQuality(null, null)).toBe('full');
+    expect(streamQuality(250, null)).toBe('lo');
+    expect(streamQuality(40, 'lo')).toBe('lo');
+    expect(migrateControlUrl('ws://babyyoda.tail8d4ec0.ts.net:9090')).toBe('ws://babyyoda.tail8d4ec0.ts.net:9095');
+    expect(formatLatency(null)).toBe('unknown');
+    expect(hotspotWsUrl('192.168.4.1')).toEqual({ ok: true, url: 'ws://192.168.4.1:9095' });
   });
 });
 
@@ -242,7 +255,8 @@ describe('endpoint catalog', () => {
       'ws://10.1.1.1:9090',
       'ws://10.0.0.4:9090',
     );
-    expect(list.map((item) => item.url)).toContain('ws://arbor.local:9090');
+    expect(list.map((item) => item.url)).toContain('ws://babyyoda.tail8d4ec0.ts.net:9095');
+    expect(list.map((item) => item.url)).toContain('ws://arbor.local:9095');
     expect(list.map((item) => item.url)).toContain('ws://10.0.0.4:9090');
     expect(list[0]?.url).toBe('ws://10.0.0.4:9090');
     expect(list.map((item) => item.url)).toContain('ws://10.1.1.1:9090');
@@ -250,7 +264,7 @@ describe('endpoint catalog', () => {
       label: 'Connected',
       tone: 'live',
     });
-    expect(endpointTone('ws://arbor.local:9090', 'discovering', null, null, 'ws://arbor.local:9090').label).toBe('Searching');
-    expect(endpointTone('ws://192.168.4.1:9090', 'offline', null, null, null).label).toBe('Available');
+    expect(endpointTone('ws://arbor.local:9095', 'discovering', null, null, 'ws://arbor.local:9095').label).toBe('Searching');
+    expect(endpointTone('ws://192.168.4.1:9095', 'offline', null, null, null).label).toBe('Available');
   });
 });

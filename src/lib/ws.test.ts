@@ -76,7 +76,7 @@ function createService(storage = memory(), online = () => true) {
     createSocket: (url) => new FakeSocket(url),
     random: () => 0.5,
     online,
-    endpoints: ['ws://arbor.local:9090', 'ws://raspberrypi.local:9090', 'ws://192.168.4.1:9090'],
+    endpoints: ['ws://arbor.local:9095', 'ws://raspberrypi.local:9095', 'ws://192.168.4.1:9095'],
   });
 }
 
@@ -94,9 +94,9 @@ describe('websocket link', () => {
     const service = createService();
     service.start();
     expect(FakeSocket.instances.map((socket) => socket.url)).toEqual([
-      'ws://arbor.local:9090',
-      'ws://raspberrypi.local:9090',
-      'ws://192.168.4.1:9090',
+      'ws://arbor.local:9095',
+      'ws://raspberrypi.local:9095',
+      'ws://192.168.4.1:9095',
     ]);
 
     const winner = FakeSocket.instances[1]!;
@@ -147,15 +147,29 @@ describe('websocket link', () => {
     expect(service.snapshot().phase).toBe('connected');
 
     await vi.advanceTimersByTimeAsync(2000);
-    const ping = JSON.parse(socket.sent.at(-1)!) as { type: string; t: number };
-    expect(ping.type).toBe('ping');
+    const ping = JSON.parse(socket.sent.at(-1)!) as { command: string; t: number };
+    expect(ping.command).toBe('ping');
     await vi.advanceTimersByTimeAsync(40);
     socket.receive({ type: 'pong', t: ping.t });
+    expect(service.snapshot().latencyMs).toBe(40);
+
+    socket.receive({ battery: 86 });
     expect(service.snapshot().latencyMs).toBe(40);
 
     await vi.advanceTimersByTimeAsync(8000);
     expect(service.snapshot().phase).toBe('reconnecting');
     expect(service.snapshot().lastError).toBe('Heartbeat timed out');
+  });
+
+  it('leaves latency unknown when the robot never answers ping', async () => {
+    const service = createService();
+    service.start('ws://10.0.0.5:9095');
+    const socket = FakeSocket.instances[0]!;
+    socket.open();
+    await vi.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersByTimeAsync(2000);
+    socket.receive({ battery: 86 });
+    expect(service.snapshot().latencyMs).toBeNull();
   });
 
   it('times out a command on a silent socket and clears it when telemetry resumes', async () => {

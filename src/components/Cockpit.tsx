@@ -521,11 +521,11 @@ export function Cockpit({ initialSheet = null }: { initialSheet?: 'settings' | '
         </>
       ) : null}
       {clean ? (
-        <div className="absolute bottom-5 left-1/2 z-30 -translate-x-1/2">
+        <div className="absolute bottom-5 left-1/2 z-[60] -translate-x-1/2">
           <EmergencyStop />
         </div>
       ) : (
-        <div className="absolute bottom-3 left-1/2 z-30 -translate-x-1/2 lg:hidden">
+        <div className="absolute bottom-3 left-1/2 z-[60] -translate-x-1/2 lg:hidden">
           <EmergencyStop hotkey={false} />
         </div>
       )}
