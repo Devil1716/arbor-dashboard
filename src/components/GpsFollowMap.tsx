@@ -170,7 +170,7 @@ export const GpsFollowMap: React.FC<GpsFollowMapProps> = ({ robotLocation, phone
   return (
     <div className="relative w-full overflow-hidden rounded-2xl border border-white/10 bg-black">
       <div ref={containerRef} className="h-56 w-full sm:h-64" />
-      <div className="absolute top-3 left-3 z-10 rounded-lg bg-black/70 border border-white/10 px-2.5 py-1.5 text-[11px] font-medium text-foreground backdrop-blur-sm">
+      <div className="absolute top-3 left-3 z-10 rounded-lg bg-black/70 border border-white/10 px-2.5 py-1.5 text-[11px] font-medium text-foreground ">
         {distance === null ? 'Waiting for GPS fixes' : `${distance.toFixed(1)} m to phone`}
       </div>
       <div className="absolute bottom-2 right-2 z-10 text-[9px] text-white/70 bg-black/50 rounded px-1.5 py-0.5">

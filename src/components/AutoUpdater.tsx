@@ -3,6 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Filesystem, Directory } from '@capacitor/filesystem';
 import { FileOpener } from '@capawesome-team/capacitor-file-opener';
 import { Download, X, Loader2 } from 'lucide-react';
+import { toast } from 'sonner';
 import { APP_VERSION } from '@/lib/constants';
 
 interface GitHubRelease {
@@ -88,7 +89,7 @@ export const AutoUpdater: React.FC = () => {
       setDismissed(true);
     } catch (err) {
       console.error('Failed to download or install update:', err);
-      alert('Background download failed. Try manually from GitHub.');
+      toast.error('Update download failed', { description: 'Opening the release in the browser.' });
       // Fallback
       window.open(apkAsset.browser_download_url, '_system');
     } finally {
@@ -99,10 +100,10 @@ export const AutoUpdater: React.FC = () => {
   if (!updateAvailable || dismissed) return null;
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-md transition-all animate-in fade-in duration-300">
-      <Card className="w-full max-w-sm glass-panel-heavy shadow-[0_30px_60px_rgba(0,0,0,0.8)] border-primary/30">
+    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/75 p-4">
+      <Card className="w-full max-w-sm border-white/10">
         <CardHeader className="flex flex-row items-center justify-between pb-2 border-b border-white/5">
-          <CardTitle className="text-lg font-bold flex items-center gap-2 text-primary drop-shadow-[0_0_10px_rgba(96,165,250,0.3)]">
+          <CardTitle className="flex items-center gap-2 text-lg font-semibold">
             <Download className="w-5 h-5" />
             Update Available
           </CardTitle>

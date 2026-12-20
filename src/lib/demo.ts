@@ -38,6 +38,16 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 function handlePayload(payload: unknown): boolean {
   if (!isRecord(payload)) return true
   const command = payload.command
+  if (command === 'STOP') {
+    runtime.motors = { left: 0, right: 0 }
+    useRobotStore.getState().updateTelemetry({ motors: { left: 0, right: 0 } })
+    return true
+  }
+  if (command === 'clear_emergency_stop') {
+    runtime.estop = false
+    useRobotStore.getState().updateTelemetry({ emergencyStop: false })
+    return true
+  }
   if (command === 'emergency_stop') {
     runtime.estop = true
     runtime.motors = { left: 0, right: 0 }

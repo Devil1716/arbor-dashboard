@@ -1,101 +1,96 @@
-import React, { useCallback, useEffect } from 'react';
-import { ChevronUp, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
-import { wsService } from '@/lib/ws';
+import { useEffect, useRef, type ReactNode } from 'react';
+import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp } from 'lucide-react';
+import { dpadVector, type DpadDirection } from '@/lib/drive';
+import { isTypingTarget } from '@/lib/dom';
+import { cn } from '@/lib/utils';
+import { driveLink } from '@/lib/driveLink';
+import { useRobotStore } from '@/store/useRobotStore';
 
-export const DPad: React.FC = () => {
-  const send = useCallback((left: number, right: number) => {
-    wsService.send({ left, right });
-  }, []);
+const KEYS: Record<string, DpadDirection> = {
+  ArrowUp: 'up',
+  ArrowDown: 'down',
+  ArrowLeft: 'left',
+  ArrowRight: 'right',
+};
 
-  const stop = useCallback(() => {
-    wsService.send({ left: 0, right: 0 });
-  }, []);
-
-  const estop = useCallback(() => {
-    wsService.send({ command: 'emergency_stop' });
-  }, []);
-
-  // Keyboard support for D-Pad
+export function DPad() {
+  const enabled = useRobotStore((state) => (state.demoMode || state.phase === 'connected') && !state.emergencyStop);
+  const maxSpeed = useRobotStore((state) => state.maxSpeed);
+  const enabledRef = useRef(enabled);
+  const speedRef = useRef(maxSpeed);
   useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      switch(e.key) {
-        case 'ArrowUp': send(200, 200); break;
-        case 'ArrowDown': send(-200, -200); break;
-        case 'ArrowLeft': send(50, 200); break;
-        case 'ArrowRight': send(200, 50); break;
-        case ' ': estop(); break;
-      }
-    };
-    const handleKeyUp = (e: KeyboardEvent) => {
-      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
-        stop();
-      }
-    };
+    enabledRef.current = enabled;
+    speedRef.current = maxSpeed;
+  });
 
-    window.addEventListener('keydown', handleKeyDown);
-    window.addEventListener('keyup', handleKeyUp);
+  const sendDir = (dir: DpadDirection) => {
+    if (!enabledRef.current) return;
+    driveLink.hold(dpadVector(dir, speedRef.current));
+  };
+  const stop = () => {
+    driveLink.release();
+  };
+
+  useEffect(() => {
+    const down = (event: KeyboardEvent) => {
+      const dir = KEYS[event.key];
+      if (!dir || isTypingTarget(event.target) || !enabledRef.current || event.repeat) return;
+      event.preventDefault();
+      if (!enabledRef.current) return;
+      driveLink.hold(dpadVector(dir, speedRef.current));
+    };
+    const up = (event: KeyboardEvent) => {
+      if (!KEYS[event.key]) return;
+      driveLink.release();
+    };
+    window.addEventListener('keydown', down);
+    window.addEventListener('keyup', up);
     return () => {
-      window.removeEventListener('keydown', handleKeyDown);
-      window.removeEventListener('keyup', handleKeyUp);
+      window.removeEventListener('keydown', down);
+      window.removeEventListener('keyup', up);
     };
-  }, [send, stop, estop]);
+  }, []);
 
-  const btnClass = "w-16 h-16 min-w-16 min-h-16 bg-white/10 hover:bg-white/20 active:bg-white/30 active:scale-95 backdrop-blur-md rounded-xl flex items-center justify-center transition-all touch-none select-none border border-white/10 pressable";
+  const pad = (dir: DpadDirection, icon: ReactNode, label: string) => (
+    <button
+      type="button"
+      aria-label={label}
+      disabled={!enabled}
+      className={cn(
+        'raised flex h-16 w-16 touch-none items-center justify-center rounded-2xl transition-[transform,opacity] duration-150 active:scale-95 disabled:opacity-40',
+      )}
+      onPointerDown={(event) => {
+        event.preventDefault();
+        sendDir(dir);
+      }}
+      onPointerUp={stop}
+      onPointerLeave={stop}
+      onPointerCancel={stop}
+    >
+      {icon}
+    </button>
+  );
 
   return (
-    <div className="relative w-56 h-56 flex items-center justify-center select-none">
+    <div className="relative mx-auto w-fit" aria-disabled={!enabled}>
       <div className="grid grid-cols-3 grid-rows-3 gap-2">
-        <div /> {/* Top Left */}
-        <button 
-          className={btnClass}
-          onPointerDown={() => send(200, 200)}
-          onPointerUp={stop}
-          onPointerLeave={stop}
-          onTouchStart={(e) => { e.preventDefault(); send(200, 200); }}
-          onTouchEnd={(e) => { e.preventDefault(); stop(); }}
-        >
-          <ChevronUp className="w-8 h-8" />
-        </button>
-        <div /> {/* Top Right */}
-        
-        <button 
-          className={btnClass}
-          onPointerDown={() => send(50, 200)}
-          onPointerUp={stop}
-          onPointerLeave={stop}
-          onTouchStart={(e) => { e.preventDefault(); send(50, 200); }}
-          onTouchEnd={(e) => { e.preventDefault(); stop(); }}
-        >
-          <ChevronLeft className="w-8 h-8" />
-        </button>
-        <div className="w-16 h-16 flex items-center justify-center">
-          <div className="w-8 h-8 rounded-full border-2 border-white/20" />
+        <div />
+        {pad('up', <ChevronUp className="h-7 w-7" />, 'Drive forward')}
+        <div />
+        {pad('left', <ChevronLeft className="h-7 w-7" />, 'Turn left')}
+        <div className="flex items-center justify-center">
+          <div className="h-8 w-8 rounded-full border border-white/15" />
         </div>
-        <button 
-          className={btnClass}
-          onPointerDown={() => send(200, 50)}
-          onPointerUp={stop}
-          onPointerLeave={stop}
-          onTouchStart={(e) => { e.preventDefault(); send(200, 50); }}
-          onTouchEnd={(e) => { e.preventDefault(); stop(); }}
-        >
-          <ChevronRight className="w-8 h-8" />
-        </button>
-        
-        <div /> {/* Bottom Left */}
-        <button 
-          className={btnClass}
-          onPointerDown={() => send(-200, -200)}
-          onPointerUp={stop}
-          onPointerLeave={stop}
-          onTouchStart={(e) => { e.preventDefault(); send(-200, -200); }}
-          onTouchEnd={(e) => { e.preventDefault(); stop(); }}
-        >
-          <ChevronDown className="w-8 h-8" />
-        </button>
-        <div /> {/* Bottom Right */}
+        {pad('right', <ChevronRight className="h-7 w-7" />, 'Turn right')}
+        <div />
+        {pad('down', <ChevronDown className="h-7 w-7" />, 'Drive back')}
+        <div />
       </div>
-
+      {!enabled ? (
+        <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+          <span className="rounded-full bg-background/80 px-3 py-1 text-sm text-muted-foreground">Link required</span>
+        </div>
+      ) : null}
     </div>
   );
-};
+}

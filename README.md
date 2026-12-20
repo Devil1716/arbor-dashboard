@@ -15,7 +15,7 @@ This is the production-ready React application for controlling and monitoring th
 
 To connect your Raspberry Pi to this dashboard, you need to run two primary services on the Pi:
 1. **A Video Streamer (MJPEG)** on port `8080`.
-2. **A WebSocket Server** on port `9090` for telemetry and commands.
+2. **A WebSocket Server** on port `9095` for telemetry and commands.
 
 ### 1. Python WebSocket Server (Telemetry & Commands)
 You can use the `websockets` library in Python to communicate with the app.
@@ -66,7 +66,7 @@ async def arbor_server(websocket, path):
     except websockets.exceptions.ConnectionClosed:
         print("Dashboard disconnected")
 
-start_server = websockets.serve(arbor_server, "0.0.0.0", 9090)
+start_server = websockets.serve(arbor_server, "0.0.0.0", 9095)
 asyncio.get_event_loop().run_until_complete(start_server)
 asyncio.get_event_loop().run_forever()
 ```
@@ -134,8 +134,8 @@ The script utilizes three distinct algorithms to achieve seamless navigation:
 3. **Proportional (P) Controller**: It calculates the error between the Target Bearing and the robot's Current Heading (from its IMU). The error is multiplied by a tuning constant (`kP`), which dynamically adjusts the speeds of the left and right motors to steer smoothly toward the target.
 
 ### Connecting the App to the Pi
-1. Ensure both your Android phone and the Raspberry Pi are connected to the **same WiFi network** (or configure the Pi to broadcast a Hotspot and connect your phone to it).
-2. Start the WebSocket server on your Raspberry Pi on port `9090` (e.g., via `server.py` or the GPS script).
+1. For remote driving, install Tailscale on the phone and the Pi. The Pi is `babyyoda.tail8d4ec0.ts.net`. On the same network you can also use the local hotspot IP.
+2. Start the WebSocket server on your Raspberry Pi on port `9095` (e.g., via `server.py` or the GPS script). Video stays on port `8080`: `/video`, `/video_lo`, and `/snapshot`.
 3. Find your Pi's IP address by running `hostname -I` in its terminal.
 4. The mobile app will send the GPS data as a JSON packet (`command: gps_target`) over the WebSocket to that IP address!
 
