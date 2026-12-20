@@ -4,6 +4,8 @@ import { AnimatePresence, m } from 'motion/react';
 import { Bluetooth, Eye, EyeOff, Gamepad2, LocateFixed, Lock, Navigation, Pause, RefreshCw, Route, Settings as SettingsIcon, Unlock, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { ArborRover3D } from '@/components/ArborRover3D';
+import { DemoFeed } from '@/components/DemoFeed';
+import { isDemoVideoUrl } from '@/lib/utils';
 import { STREAM_STALL_MS, formatLatency, phaseLabel, streamRetryDelay } from '@/lib/connection';
 import { preferredStage, type StageMode } from '@/lib/roverModel';
 import { speedPreset } from '@/lib/drive';
@@ -92,7 +94,11 @@ function Stage() {
         <path d="M200 0 L0 200 M200 0 L80 200 M200 0 L160 200 M200 0 L240 200 M200 0 L320 200 M200 0 L400 200" stroke="rgba(255,255,255,0.16)" fill="none" />
         <path d="M0 70 H400 M0 120 H400 M0 165 H400" stroke="rgba(255,255,255,0.1)" fill="none" />
       </svg>
-      {url ? (
+      {isDemoVideoUrl(url) ? (
+        <div className="absolute inset-0">
+          <DemoFeed />
+        </div>
+      ) : url ? (
         <img
           key={`${url}-${nonce}-${attempt}`}
           src={`${url}${url.includes('?') ? '&' : '?'}r=${nonce}-${attempt}`}
@@ -277,7 +283,7 @@ function SpeedCluster() {
 }
 
 function ActionButtons() {
-  const enabled = useRobotStore((state) => state.phase === 'connected' && !state.emergencyStop);
+  const enabled = useRobotStore((state) => (state.demoMode || state.phase === 'connected') && !state.emergencyStop);
   const bumpStream = useRobotStore((state) => state.bumpStream);
   const [armed, setArmed] = useState(false);
   const items = [

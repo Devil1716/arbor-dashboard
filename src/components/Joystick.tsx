@@ -7,7 +7,7 @@ import { useRobotStore } from '@/store/useRobotStore';
 const MAX_TRAVEL = 68;
 
 export function Joystick({ gain = 1 }: { gain?: number }) {
-  const enabled = useRobotStore((state) => state.phase === 'connected' && !state.emergencyStop);
+  const enabled = useRobotStore((state) => (state.demoMode || state.phase === 'connected') && !state.emergencyStop);
   const maxSpeed = useRobotStore((state) => state.maxSpeed);
   const containerRef = useRef<HTMLDivElement>(null);
   const stickRef = useRef<HTMLDivElement>(null);

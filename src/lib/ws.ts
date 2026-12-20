@@ -89,6 +89,8 @@ export class WebSocketService {
   private readonly heartbeatMs: number;
   private readonly staleMs: number;
   private readonly commandTimeoutMs: number;
+  /** If this returns true, send() does not touch the socket. Used by in-app demo mode. */
+  interceptSend?: (payload: unknown) => boolean;
 
   private ws: RobotSocket | null = null;
   private phase: ConnectionPhase = 'offline';
@@ -181,6 +183,9 @@ export class WebSocketService {
   }
 
   send(payload: unknown): CommandResult {
+    if (this.interceptSend?.(payload)) {
+      return { ok: true, command: commandLabel(payload) };
+    }
     const socketOpen = this.ws?.readyState === OPEN && this.phase === 'connected';
     const decision = decideCommand(socketOpen, payload);
     const command = commandLabel(payload);

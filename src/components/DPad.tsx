@@ -14,7 +14,7 @@ const KEYS: Record<string, DpadDirection> = {
 };
 
 export function DPad() {
-  const enabled = useRobotStore((state) => state.phase === 'connected' && !state.emergencyStop);
+  const enabled = useRobotStore((state) => (state.demoMode || state.phase === 'connected') && !state.emergencyStop);
   const maxSpeed = useRobotStore((state) => state.maxSpeed);
   const enabledRef = useRef(enabled);
   const speedRef = useRef(maxSpeed);

@@ -29,9 +29,13 @@ const CUSTOM_KEY = 'arbor.customEndpoints';
 const VIDEO_QUALITY_KEY = 'arbor.videoQuality';
 const HOTSPOT_KEY = 'arbor.hotspotIp';
 
+export type ConnectionStatus = 'idle' | 'discovering' | 'connected' | 'reconnecting' | 'offline';
+
 export interface RobotState {
   phase: ConnectionPhase;
   connected: boolean;
+  connectionStatus: ConnectionStatus;
+  demoMode: boolean;
   battery: number;
   wifiStrength: WifiStrength;
   mode: RobotMode;
@@ -82,6 +86,9 @@ export interface RobotState {
   bumpStream: () => void;
   applyLink: (snap: LinkSnapshot) => void;
   setPhoneLocation: (lat: number, lng: number) => void;
+  updateTelemetry: (data: Partial<RobotState>) => void;
+  startDemoMode: () => void;
+  stopDemoMode: (resumeDiscovery?: boolean) => void;
   init: () => void;
 }
 
@@ -189,6 +196,8 @@ export function bindStoreToLink() {
 export const useRobotStore = create<RobotState>((set, get) => ({
   phase: 'discovering',
   connected: false,
+  connectionStatus: 'idle',
+  demoMode: false,
   battery: 0,
   wifiStrength: 'Disconnected',
   mode: 'Manual',
@@ -225,12 +234,14 @@ export const useRobotStore = create<RobotState>((set, get) => ({
 
   applyLink: (snap) => {
     const state = get();
+    if (state.demoMode) return;
     const quality = streamQuality(snap.latencyMs, state.videoQuality);
     const videoUrl = snap.url && !state.videoLocked ? videoUrlFromWs(snap.url, quality) : state.videoUrl;
     if (snap.phase === 'connected' && snap.url) storageSet(PREFERRED_KEY, snap.url);
     set({
       phase: snap.phase,
       connected: snap.phase === 'connected',
+      connectionStatus: snap.phase === 'connecting' ? 'discovering' : snap.phase,
       wsUrl: snap.url ?? state.wsUrl,
       targetUrl: snap.targetUrl,
       lastKnownUrl: snap.lastKnown,
@@ -259,7 +270,7 @@ export const useRobotStore = create<RobotState>((set, get) => ({
       wsService.send({ command: 'set_ble_target', mac: 'A8:BA:69:FA:5B:6E' });
     }
 
-    if (mode === 'GPS Follow') {
+    if (mode === 'GPS Follow' && !get().demoMode) {
       try {
         const permissions = await Geolocation.checkPermissions();
         if (permissions.location !== 'granted') await Geolocation.requestPermissions();
@@ -371,6 +382,16 @@ export const useRobotStore = create<RobotState>((set, get) => ({
 
   bumpStream: () => set((state) => ({ streamNonce: state.streamNonce + 1 })),
   setPhoneLocation: (lat, lng) => set({ phoneLocation: { lat, lng } }),
+  updateTelemetry: (data) => set((state) => ({ ...state, ...data })),
+  startDemoMode: () => {
+    void import('@/lib/demo').then(({ startDemo }) => startDemo());
+  },
+  stopDemoMode: (resumeDiscovery = true) => {
+    void import('@/lib/demo').then(({ stopDemo }) => {
+      stopDemo(true);
+      if (resumeDiscovery) get().rediscover();
+    });
+  },
 
   init: () => {
     const last = storageGet('arbor.lastWsUrl');

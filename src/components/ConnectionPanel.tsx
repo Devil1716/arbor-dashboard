@@ -26,6 +26,9 @@ export function ConnectionPanel({ showRobot = false }: { showRobot?: boolean }) 
   const hotspotIp = useRobotStore((state) => state.hotspotIp);
   const setHotspotIp = useRobotStore((state) => state.setHotspotIp);
   const [hotspotDraft, setHotspotDraft] = useState(hotspotIp);
+  const demoMode = useRobotStore((state) => state.demoMode);
+  const startDemoMode = useRobotStore((state) => state.startDemoMode);
+  const stopDemoMode = useRobotStore((state) => state.stopDemoMode);
 
   const [adding, setAdding] = useState(false);
   const [ws, setWs] = useState('');
@@ -206,6 +209,17 @@ export function ConnectionPanel({ showRobot = false }: { showRobot?: boolean }) 
           </div>
         </div>
       </div>
+
+      <button
+        type="button"
+        onClick={() => {
+          if (demoMode) stopDemoMode();
+          else startDemoMode();
+        }}
+        className="h-11 rounded-full border border-white/[0.12] text-[14px] text-white"
+      >
+        {demoMode ? 'Stop demo' : 'Start demo'}
+      </button>
 
       <button
         type="button"
